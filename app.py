@@ -10,6 +10,7 @@ st.set_page_config(
 st.title("📈 S&P 500 Stock Screener")
 
 sp500 = pd.read_csv("data/sp500_tickers.csv")
+sp500 = sp500.head(3)
 
 st.subheader("S&P 500 Companies")
 
