@@ -71,9 +71,29 @@ def get_company_data(ticker_symbol):
             ["Free Cash Flow"]
         )
 
+        
         # Market information
-        market_cap = info.get("marketCap")
+market_cap = info.get("marketCap")
 
+# Try Yahoo Finance fast_info if market cap is missing
+if market_cap is None:
+    try:
+        fast_info = stock.fast_info
+        market_cap = fast_info.get("market_cap")
+    except Exception:
+        market_cap = None
+
+# Final fallback: calculate market cap
+if market_cap is None:
+    try:
+        fast_info = stock.fast_info
+        shares = fast_info.get("shares")
+        last_price = fast_info.get("last_price")
+
+        if shares is not None and last_price is not None:
+            market_cap = shares * last_price
+    except Exception:
+        market_cap = None
         # Calculate enterprise value
         enterprise_value = None
 
