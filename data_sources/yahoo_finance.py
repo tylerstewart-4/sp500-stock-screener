@@ -35,17 +35,53 @@ def get_company_data(ticker_symbol):
 
             return None
 
-        # Income statement
-        revenue = get_value(income_statement, ["Total Revenue"])
-        ebit = get_value(income_statement, ["EBIT", "Operating Income"])
-        gross_profit = get_value(income_statement, ["Gross Profit"])
+        
+# Income statement
+revenue = get_value(income_statement, ["Total Revenue"])
+
+ebit = get_value(
+    income_statement,
+    ["EBIT", "Operating Income"]
+)
+
+gross_profit = get_value(
+    income_statement,
+    ["Gross Profit"]
+)
+
+net_income = get_value(
+    income_statement,
+    ["Net Income", "Net Income Common Stockholders"]
+)
+
+# EBITDA: use reported EBITDA where available
+ebitda = get_value(income_statement, ["EBITDA"])
+
+if ebitda is None:
+    depreciation = get_value(
+        cash_flow,
+        [
+            "Depreciation And Amortization",
+            "Depreciation Amortization Depletion"
+        ]
+    )
+
+    if ebit is not None and depreciation is not None:
+        ebitda = ebit + depreciation
 
         # Balance sheet
         total_debt = get_value(
             balance_sheet,
             ["Total Debt", "Long Term Debt"]
-        )
-
+        )     
+        shareholders_equity = get_value(
+    balance_sheet,
+    [
+        "Stockholders Equity",
+        "Total Stockholder Equity",
+        "Common Stock Equity"
+    ]
+)
         cash = get_value(
             balance_sheet,
             [
@@ -125,44 +161,40 @@ def get_company_data(ticker_symbol):
                 market_cap + total_debt - (cash or 0)
             )
 
-        # Return company information
-        return {
-            "Ticker": ticker_symbol,
-            "Company": info.get("longName"),
-            "Revenue": revenue,
-            "EBIT": ebit,
-            "Gross Profit": gross_profit,
-            "Free Cash Flow": free_cash_flow,
-            "Total Debt": total_debt,
-            "Cash": cash,
-            "Market Cap": market_cap,
-            "Enterprise Value": enterprise_value
-        }
+        
 
-    except Exception as error:
-        print(f"Error retrieving {ticker_symbol}: {error}")
+# Return company information
+return {
+    "Ticker": ticker_symbol,
+    "Company": info.get("longName"),
+    "Revenue": revenue,
+    "EBIT": ebit,
+    "Gross Profit": gross_profit,
+    "Free Cash Flow": free_cash_flow,
+    "Net Income": net_income,
+    "EBITDA": ebitda,
+    "Shareholders' Equity": shareholders_equity,
+    "Total Debt": total_debt,
+    "Cash": cash,
+    "Market Cap": market_cap,
+    "Enterprise Value": enterprise_value
+}
 
-        return {
-            "Ticker": ticker_symbol,
-            "Company": None,
-            "Revenue": None,
-            "EBIT": None,
-            "Gross Profit": None,
-            "Free Cash Flow": None,
-            "Total Debt": None,
-            "Cash": None,
-            "Market Cap": None,
-            "Enterprise Value": None
-        }
+except Exception as error:
+    print(f"Error retrieving {ticker_symbol}: {error}")
 
-
-def get_multiple_companies(tickers):
-    """Retrieve financial information for multiple companies."""
-
-    results = []
-
-    for ticker in tickers:
-        company_data = get_company_data(ticker)
-        results.append(company_data)
-
-    return pd.DataFrame(results)
+    return {
+        "Ticker": ticker_symbol,
+        "Company": None,
+        "Revenue": None,
+        "EBIT": None,
+        "Gross Profit": None,
+        "Free Cash Flow": None,
+        "Net Income": None,
+        "EBITDA": None,
+        "Shareholders' Equity": None,
+        "Total Debt": None,
+        "Cash": None,
+        "Market Cap": None,
+        "Enterprise Value": None
+    }
