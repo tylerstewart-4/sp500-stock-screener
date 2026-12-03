@@ -26,8 +26,14 @@ results = []
 
 for ticker in sp500["Ticker"]:
     company_data = get_company_data(ticker)
+
+    # TEMPORARY: Show raw Yahoo Finance data
+    st.write(f"Raw data for {ticker}:")
+    st.write(company_data)
+
     metrics = calculate_all_metrics(company_data)
     results.append(metrics)
+   
 
 valuation_df = pd.DataFrame(results)
 
