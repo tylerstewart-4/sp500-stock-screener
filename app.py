@@ -28,8 +28,6 @@ st.write(f"Number of companies: {len(sp500)}")
 st.dataframe(sp500, use_container_width=True)
 
 
-# Retrieve financial data
-st.subheader("Financial Data")
 
 if st.button("Retrieve Financial Data"):
 
@@ -37,16 +35,31 @@ if st.button("Retrieve Financial Data"):
 
         company_results = []
 
-        for ticker in sp500["Ticker"]:
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+
+        total_companies = len(sp500)
+
+        for i, ticker in enumerate(sp500["Ticker"], start=1):
+
+            status_text.write(
+                f"Retrieving {ticker} ({i} of {total_companies})..."
+            )
 
             company_data = get_company_data(ticker)
             metrics = calculate_all_metrics(company_data)
 
             company_results.append(metrics)
 
+            progress_bar.progress(i / total_companies)
+
         financial_df = pd.DataFrame(company_results)
 
         st.session_state["financial_df"] = financial_df
+
+        status_text.success(
+            f"Completed! Retrieved data for {total_companies} companies."
+        )
 
 
 # Display financial metrics
