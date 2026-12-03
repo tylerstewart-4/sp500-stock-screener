@@ -61,7 +61,40 @@ def get_company_data(ticker_symbol):
         )
 
         # Market capitalization
-        market_cap = info.get("marketCap")
+        
+        # Market capitalization
+        market_cap = None
+        market_cap_error = None
+
+        # First attempt: Yahoo Finance fast_info
+        try:
+            fast_info = stock.fast_info
+            market_cap = fast_info["market_cap"]
+        except Exception as error:
+            market_cap_error = str(error)
+
+        # Second attempt: regular company information
+        if market_cap is None:
+            try:
+                info = stock.info
+                market_cap = info.get("marketCap")
+            except Exception as error:
+                market_cap_error = str(error)
+
+        # Final fallback: shares multiplied by share price
+        if market_cap is None:
+            try:
+                fast_info = stock.fast_info
+                shares = fast_info["shares"]
+                last_price = fast_info["last_price"]
+
+                if shares is not None and last_price is not None:
+                    market_cap = shares * last_price
+
+            except Exception as error:
+                market_cap_error = str(error)
+
+
 
         # Try fast_info if market cap is missing
         if market_cap is None:
