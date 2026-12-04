@@ -834,6 +834,94 @@ with comparison_tab:
                     st.session_state["comparison_b_results"],
                     use_container_width=True
                 )
+                
+            # ==========================================
+            # SCREENING COMPARISON SUMMARY
+            # ==========================================
+
+            st.divider()
+
+            st.header("Strategy Comparison Summary")
+
+            results_a = st.session_state["comparison_a_results"]
+            results_b = st.session_state["comparison_b_results"]
+
+            # Count screening outcomes
+            def get_result_count(df, result):
+                return (
+                    df["Strategy Result"]
+                    .astype(str)
+                    .str.upper()
+                    .eq(result.upper())
+                    .sum()
+                )
+
+            comparison_summary = pd.DataFrame({
+                "Measurement": [
+                    "Companies Evaluated",
+                    "Companies Passed",
+                    "Companies Failed",
+                    "Companies Incomplete",
+                    "Average Metrics Passed"
+                ],
+                "Strategy A": [
+                    len(results_a),
+                    get_result_count(results_a, "PASS"),
+                    get_result_count(results_a, "FAIL"),
+                    get_result_count(results_a, "INCOMPLETE"),
+                    results_a["Metrics Passed"].mean()
+                ],
+                "Strategy B": [
+                    len(results_b),
+                    get_result_count(results_b, "PASS"),
+                    get_result_count(results_b, "FAIL"),
+                    get_result_count(results_b, "INCOMPLETE"),
+                    results_b["Metrics Passed"].mean()
+                ]
+            })
+
+            st.dataframe(
+                comparison_summary,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            # Compare company selections
+            passed_a = set(
+                results_a.loc[
+                    results_a["Strategy Result"] == "PASS",
+                    "Ticker"
+                ]
+            )
+
+            passed_b = set(
+                results_b.loc[
+                    results_b["Strategy Result"] == "PASS",
+                    "Ticker"
+                ]
+            )
+
+            shared_companies = sorted(passed_a & passed_b)
+            unique_a = sorted(passed_a - passed_b)
+            unique_b = sorted(passed_b - passed_a)
+
+            st.subheader("Company Selection Differences")
+
+            metric1, metric2, metric3 = st.columns(3)
+
+            metric1.metric("Passed Both", len(shared_companies))
+            metric2.metric("Only Strategy A", len(unique_a))
+            metric3.metric("Only Strategy B", len(unique_b))
+
+            with st.expander("Companies Passed by Both"):
+                st.write(shared_companies)
+
+            with st.expander("Companies Only Passed by Strategy A"):
+                st.write(unique_a)
+
+            with st.expander("Companies Only Passed by Strategy B"):
+                st.write(unique_b)
+
 
 
 
