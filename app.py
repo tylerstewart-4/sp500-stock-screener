@@ -27,10 +27,9 @@ sp500 = pd.read_csv("data/sp500_tickers.csv")
 sp500 = sp500.head(100)
 
 # Create application tabs
-screener_tab, backtest_tab = st.tabs(
-    ["Stock Screener", "Backtesting"]
+screener_tab, backtest_tab, comparison_tab = st.tabs(
+    ["Stock Screener", "Backtesting", "Strategy Comparison"]
 )
-
 
 # ==========================================
 # STOCK SCREENER TAB
