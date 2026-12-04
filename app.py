@@ -538,6 +538,123 @@ with backtest_tab:
                 use_container_width=True
             )
 
+# ==========================================
+# STRATEGY COMPARISON TAB
+# ==========================================
+
+with comparison_tab:
+
+    st.subheader("Compare Two Screening Strategies")
+
+    st.write(
+        "Build two different screening strategies and compare "
+        "how their selected stocks perform historically."
+    )
+
+    if "financial_df" not in st.session_state:
+
+        st.warning(
+            "Please go to the Stock Screener tab and retrieve "
+            "financial data first."
+        )
+
+    else:
+
+        st.success(
+            f"Financial data available for "
+            f"{len(st.session_state['financial_df'])} companies."
+        )
+
+        # ==========================================
+        # STRATEGY A
+        # ==========================================
+
+        st.header("Strategy A")
+
+        st.write("Choose the metrics and requirements for Strategy A.")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            a_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True, key="a_ebit")
+            a_ebit_threshold = st.number_input("Minimum EBIT Yield (%)", value=4.0, step=0.5, key="a_ebit_threshold")
+
+        with col2:
+            a_gross = st.checkbox("Use Gross Profits Yield", value=True, key="a_gross")
+            a_gross_threshold = st.number_input("Minimum Gross Profits Yield (%)", value=5.0, step=0.5, key="a_gross_threshold")
+
+        with col3:
+            a_fcf = st.checkbox("Use FCF Yield", value=True, key="a_fcf")
+            a_fcf_threshold = st.number_input("Minimum FCF Yield (%)", value=2.5, step=0.5, key="a_fcf_threshold")
+
+        with col4:
+            a_earnings = st.checkbox("Use Earnings Yield", value=True, key="a_earnings")
+            a_earnings_threshold = st.number_input("Minimum Earnings Yield (%)", value=3.0, step=0.5, key="a_earnings_threshold")
+
+        col5, col6, col7, col8 = st.columns(4)
+
+        with col5:
+            a_ebitda = st.checkbox("Use EBITDA Enterprise Yield", value=True, key="a_ebitda")
+            a_ebitda_threshold = st.number_input("Minimum EBITDA Yield (%)", value=6.0, step=0.5, key="a_ebitda_threshold")
+
+        with col6:
+            a_roe = st.checkbox("Use ROE", value=True, key="a_roe")
+            a_roe_threshold = st.number_input("Minimum ROE (%)", value=15.0, step=1.0, key="a_roe_threshold")
+
+        with col7:
+            a_debt = st.checkbox("Use Debt-to-EBITDA", value=True, key="a_debt")
+            a_debt_threshold = st.number_input("Maximum Debt-to-EBITDA (x)", value=3.0, step=0.5, key="a_debt_threshold")
+
+        with col8:
+            a_revenue = st.checkbox("Use Revenue Enterprise Yield", value=True, key="a_revenue")
+            a_revenue_threshold = st.number_input("Minimum Revenue Yield (%)", value=10.0, step=0.5, key="a_revenue_threshold")
+
+        # ==========================================
+        # STRATEGY B
+        # ==========================================
+
+        st.divider()
+
+        st.header("Strategy B")
+
+        st.write("Choose the metrics and requirements for Strategy B.")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            b_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True, key="b_ebit")
+            b_ebit_threshold = st.number_input("Minimum EBIT Yield (%)", value=4.0, step=0.5, key="b_ebit_threshold")
+
+        with col2:
+            b_gross = st.checkbox("Use Gross Profits Yield", value=True, key="b_gross")
+            b_gross_threshold = st.number_input("Minimum Gross Profits Yield (%)", value=5.0, step=0.5, key="b_gross_threshold")
+
+        with col3:
+            b_fcf = st.checkbox("Use FCF Yield", value=True, key="b_fcf")
+            b_fcf_threshold = st.number_input("Minimum FCF Yield (%)", value=2.5, step=0.5, key="b_fcf_threshold")
+
+        with col4:
+            b_earnings = st.checkbox("Use Earnings Yield", value=True, key="b_earnings")
+            b_earnings_threshold = st.number_input("Minimum Earnings Yield (%)", value=3.0, step=0.5, key="b_earnings_threshold")
+
+        col5, col6, col7, col8 = st.columns(4)
+
+        with col5:
+            b_ebitda = st.checkbox("Use EBITDA Enterprise Yield", value=True, key="b_ebitda")
+            b_ebitda_threshold = st.number_input("Minimum EBITDA Yield (%)", value=6.0, step=0.5, key="b_ebitda_threshold")
+
+        with col6:
+            b_roe = st.checkbox("Use ROE", value=True, key="b_roe")
+            b_roe_threshold = st.number_input("Minimum ROE (%)", value=15.0, step=1.0, key="b_roe_threshold")
+
+        with col7:
+            b_debt = st.checkbox("Use Debt-to-EBITDA", value=True, key="b_debt")
+            b_debt_threshold = st.number_input("Maximum Debt-to-EBITDA (x)", value=3.0, step=0.5, key="b_debt_threshold")
+
+        with col8:
+            b_revenue = st.checkbox("Use Revenue Enterprise Yield", value=True, key="b_revenue")
+            b_revenue_threshold = st.number_input("Minimum Revenue Yield (%)", value=10.0, step=0.5, key="b_revenue_threshold")
+
 
 
 
