@@ -565,95 +565,186 @@ with comparison_tab:
             f"{len(st.session_state['financial_df'])} companies."
         )
 
+ 
         # ==========================================
-        # STRATEGY A
+        # BUILD STRATEGY A THRESHOLDS
         # ==========================================
 
-        st.header("Strategy A")
+        thresholds_a = {}
 
-        st.write("Choose the metrics and requirements for Strategy A.")
+        if a_ebit:
+            thresholds_a["EBIT Enterprise Yield (%)"] = a_ebit_threshold
 
-        col1, col2, col3, col4 = st.columns(4)
+        if a_gross:
+            thresholds_a["Gross Profits Yield (%)"] = a_gross_threshold
 
-        with col1:
-            a_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True, key="a_ebit")
-            a_ebit_threshold = st.number_input("Minimum EBIT Yield (%)", value=4.0, step=0.5, key="a_ebit_threshold")
+        if a_fcf:
+            thresholds_a["FCF Yield (%)"] = a_fcf_threshold
 
-        with col2:
-            a_gross = st.checkbox("Use Gross Profits Yield", value=True, key="a_gross")
-            a_gross_threshold = st.number_input("Minimum Gross Profits Yield (%)", value=5.0, step=0.5, key="a_gross_threshold")
+        if a_earnings:
+            thresholds_a["Earnings Yield (%)"] = a_earnings_threshold
 
-        with col3:
-            a_fcf = st.checkbox("Use FCF Yield", value=True, key="a_fcf")
-            a_fcf_threshold = st.number_input("Minimum FCF Yield (%)", value=2.5, step=0.5, key="a_fcf_threshold")
+        if a_ebitda:
+            thresholds_a["EBITDA Enterprise Yield (%)"] = a_ebitda_threshold
 
-        with col4:
-            a_earnings = st.checkbox("Use Earnings Yield", value=True, key="a_earnings")
-            a_earnings_threshold = st.number_input("Minimum Earnings Yield (%)", value=3.0, step=0.5, key="a_earnings_threshold")
+        if a_roe:
+            thresholds_a["ROE (%)"] = a_roe_threshold
 
-        col5, col6, col7, col8 = st.columns(4)
+        if a_debt:
+            thresholds_a["Debt-to-EBITDA (x)"] = a_debt_threshold
 
-        with col5:
-            a_ebitda = st.checkbox("Use EBITDA Enterprise Yield", value=True, key="a_ebitda")
-            a_ebitda_threshold = st.number_input("Minimum EBITDA Yield (%)", value=6.0, step=0.5, key="a_ebitda_threshold")
-
-        with col6:
-            a_roe = st.checkbox("Use ROE", value=True, key="a_roe")
-            a_roe_threshold = st.number_input("Minimum ROE (%)", value=15.0, step=1.0, key="a_roe_threshold")
-
-        with col7:
-            a_debt = st.checkbox("Use Debt-to-EBITDA", value=True, key="a_debt")
-            a_debt_threshold = st.number_input("Maximum Debt-to-EBITDA (x)", value=3.0, step=0.5, key="a_debt_threshold")
-
-        with col8:
-            a_revenue = st.checkbox("Use Revenue Enterprise Yield", value=True, key="a_revenue")
-            a_revenue_threshold = st.number_input("Minimum Revenue Yield (%)", value=10.0, step=0.5, key="a_revenue_threshold")
+        if a_revenue:
+            thresholds_a["Revenue Enterprise Yield (%)"] = a_revenue_threshold
 
         # ==========================================
-        # STRATEGY B
+        # BUILD STRATEGY B THRESHOLDS
         # ==========================================
+
+        thresholds_b = {}
+
+        if b_ebit:
+            thresholds_b["EBIT Enterprise Yield (%)"] = b_ebit_threshold
+
+        if b_gross:
+            thresholds_b["Gross Profits Yield (%)"] = b_gross_threshold
+
+        if b_fcf:
+            thresholds_b["FCF Yield (%)"] = b_fcf_threshold
+
+        if b_earnings:
+            thresholds_b["Earnings Yield (%)"] = b_earnings_threshold
+
+        if b_ebitda:
+            thresholds_b["EBITDA Enterprise Yield (%)"] = b_ebitda_threshold
+
+        if b_roe:
+            thresholds_b["ROE (%)"] = b_roe_threshold
+
+        if b_debt:
+            thresholds_b["Debt-to-EBITDA (x)"] = b_debt_threshold
+
+        if b_revenue:
+            thresholds_b["Revenue Enterprise Yield (%)"] = b_revenue_threshold
 
         st.divider()
 
-        st.header("Strategy B")
+        # ==========================================
+        # SCREENING RULES
+        # ==========================================
 
-        st.write("Choose the metrics and requirements for Strategy B.")
+        st.header("Screening Rules")
 
-        col1, col2, col3, col4 = st.columns(4)
+        rule_col1, rule_col2 = st.columns(2)
 
-        with col1:
-            b_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True, key="b_ebit")
-            b_ebit_threshold = st.number_input("Minimum EBIT Yield (%)", value=4.0, step=0.5, key="b_ebit_threshold")
+        with rule_col1:
 
-        with col2:
-            b_gross = st.checkbox("Use Gross Profits Yield", value=True, key="b_gross")
-            b_gross_threshold = st.number_input("Minimum Gross Profits Yield (%)", value=5.0, step=0.5, key="b_gross_threshold")
+            st.subheader("Strategy A")
 
-        with col3:
-            b_fcf = st.checkbox("Use FCF Yield", value=True, key="b_fcf")
-            b_fcf_threshold = st.number_input("Minimum FCF Yield (%)", value=2.5, step=0.5, key="b_fcf_threshold")
+            rule_a = st.radio(
+                "Strategy A rule",
+                ["Pass All", "Pass Minimum"],
+                key="rule_a"
+            )
 
-        with col4:
-            b_earnings = st.checkbox("Use Earnings Yield", value=True, key="b_earnings")
-            b_earnings_threshold = st.number_input("Minimum Earnings Yield (%)", value=3.0, step=0.5, key="b_earnings_threshold")
+            minimum_a = None
 
-        col5, col6, col7, col8 = st.columns(4)
+            if rule_a == "Pass Minimum" and thresholds_a:
 
-        with col5:
-            b_ebitda = st.checkbox("Use EBITDA Enterprise Yield", value=True, key="b_ebitda")
-            b_ebitda_threshold = st.number_input("Minimum EBITDA Yield (%)", value=6.0, step=0.5, key="b_ebitda_threshold")
+                minimum_a = st.number_input(
+                    "Minimum metrics to pass (A)",
+                    min_value=1,
+                    max_value=len(thresholds_a),
+                    value=1,
+                    key="minimum_a"
+                )
 
-        with col6:
-            b_roe = st.checkbox("Use ROE", value=True, key="b_roe")
-            b_roe_threshold = st.number_input("Minimum ROE (%)", value=15.0, step=1.0, key="b_roe_threshold")
+        with rule_col2:
 
-        with col7:
-            b_debt = st.checkbox("Use Debt-to-EBITDA", value=True, key="b_debt")
-            b_debt_threshold = st.number_input("Maximum Debt-to-EBITDA (x)", value=3.0, step=0.5, key="b_debt_threshold")
+            st.subheader("Strategy B")
 
-        with col8:
-            b_revenue = st.checkbox("Use Revenue Enterprise Yield", value=True, key="b_revenue")
-            b_revenue_threshold = st.number_input("Minimum Revenue Yield (%)", value=10.0, step=0.5, key="b_revenue_threshold")
+            rule_b = st.radio(
+                "Strategy B rule",
+                ["Pass All", "Pass Minimum"],
+                key="rule_b"
+            )
+
+            minimum_b = None
+
+            if rule_b == "Pass Minimum" and thresholds_b:
+
+                minimum_b = st.number_input(
+                    "Minimum metrics to pass (B)",
+                    min_value=1,
+                    max_value=len(thresholds_b),
+                    value=1,
+                    key="minimum_b"
+                )
+
+        # ==========================================
+        # RUN STRATEGY COMPARISON
+        # ==========================================
+
+        if st.button("Run Strategy Comparison", key="run_comparison"):
+
+            if not thresholds_a or not thresholds_b:
+
+                st.warning(
+                    "Please select at least one metric for both strategies."
+                )
+
+            else:
+
+                records = st.session_state["financial_df"].to_dict("records")
+
+                results_a = screen_companies(
+                    records,
+                    thresholds_a,
+                    rule="all" if rule_a == "Pass All" else "minimum",
+                    minimum_passes=minimum_a
+                )
+
+                results_b = screen_companies(
+                    records,
+                    thresholds_b,
+                    rule="all" if rule_b == "Pass All" else "minimum",
+                    minimum_passes=minimum_b
+                )
+
+                st.session_state["comparison_a_results"] = results_a
+                st.session_state["comparison_b_results"] = results_b
+
+                st.success("Both strategies have been evaluated!")
+        
+        # ==========================================
+        # DISPLAY SCREENING RESULTS
+        # ==========================================
+
+        if "comparison_a_results" in st.session_state:
+
+            st.divider()
+
+            st.header("Screening Results")
+
+            result_col1, result_col2 = st.columns(2)
+
+            with result_col1:
+
+                st.subheader("Strategy A")
+
+                st.dataframe(
+                    st.session_state["comparison_a_results"],
+                    use_container_width=True
+                )
+
+            with result_col2:
+
+                st.subheader("Strategy B")
+
+                st.dataframe(
+                    st.session_state["comparison_b_results"],
+                    use_container_width=True
+                )
+
 
 
 
