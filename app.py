@@ -220,8 +220,126 @@ with screener_tab:
 
             st.session_state["screening_results"] = screening_results
 
+    
     # Display results outside the button
     if "screening_results" in st.session_state:
+
+        st.subheader("Screening Results")
+
+        screening_results = st.session_state["screening_results"].copy()
+
+        st.dataframe(
+            screening_results,
+            use_container_width=True
+        )
+
+        # ==========================================
+        # BUY / HOLD / SELL CLASSIFICATION
+        # ==========================================
+
+        st.divider()
+
+        st.subheader("Buy / Hold / Sell Analysis")
+
+        st.write(
+            "Adjust the number of metrics a company must pass "
+            "to receive a BUY or HOLD classification."
+        )
+
+        selected_metric_count = len(thresholds)
+
+        buy_col, hold_col = st.columns(2)
+
+        with buy_col:
+
+            buy_threshold = st.slider(
+                "BUY: Minimum metrics passed",
+                min_value=1,
+                max_value=selected_metric_count,
+                value=max(1, min(6, selected_metric_count)),
+                key="stock_screener_buy_threshold"
+            )
+
+        with hold_col:
+
+            hold_threshold = st.slider(
+                "HOLD: Minimum metrics passed",
+                min_value=0,
+                max_value=selected_metric_count,
+                value=min(3, selected_metric_count),
+                key="stock_screener_hold_threshold"
+            )
+
+        if buy_threshold <= hold_threshold:
+
+            st.warning(
+                "The BUY threshold must be higher than the HOLD threshold."
+            )
+
+        else:
+
+            # Assign classifications
+            screening_results["Investment Decision"] = "SELL"
+
+            screening_results.loc[
+                screening_results["Metrics Passed"] >= hold_threshold,
+                "Investment Decision"
+            ] = "HOLD"
+
+            screening_results.loc[
+                screening_results["Metrics Passed"] >= buy_threshold,
+                "Investment Decision"
+            ] = "BUY"
+
+            # Display classification counts
+            buy_count = (
+                screening_results["Investment Decision"] == "BUY"
+            ).sum()
+
+            hold_count = (
+                screening_results["Investment Decision"] == "HOLD"
+            ).sum()
+
+            sell_count = (
+                screening_results["Investment Decision"] == "SELL"
+            ).sum()
+
+            decision_col1, decision_col2, decision_col3 = st.columns(3)
+
+            decision_col1.metric("BUY Candidates", buy_count)
+            decision_col2.metric("HOLD Candidates", hold_count)
+            decision_col3.metric("SELL Candidates", sell_count)
+
+            # Separate company tables
+            st.subheader("BUY Candidates")
+
+            st.dataframe(
+                screening_results[
+                    screening_results["Investment Decision"] == "BUY"
+                ],
+                use_container_width=True
+            )
+
+            st.subheader("HOLD Candidates")
+
+            st.dataframe(
+                screening_results[
+                    screening_results["Investment Decision"] == "HOLD"
+                ],
+                use_container_width=True
+            )
+
+            st.subheader("SELL Candidates")
+
+            st.dataframe(
+                screening_results[
+                    screening_results["Investment Decision"] == "SELL"
+                ],
+                use_container_width=True
+            )
+
+            st.session_state["investment_classifications"] = screening_results
+
 
         st.subheader("Screening Results")
 
