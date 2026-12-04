@@ -397,14 +397,21 @@ with backtest_tab:
 
             try:
 
-                daily_values, annual_results = calculate_portfolio_performance(
-                    historical_prices=st.session_state["historical_prices"],
-                    selected_tickers=tickers,
-                    starting_investment=starting_investment
-                )
+               daily_values, annual_results = calculate_portfolio_performance(
+    historical_prices=st.session_state["historical_prices"],
+    selected_tickers=tickers,
+    starting_investment=starting_investment
+)
 
-                st.session_state["daily_values"] = daily_values
-                st.session_state["annual_results"] = annual_results
+individual_results = calculate_individual_stock_performance(
+    historical_prices=st.session_state["historical_prices"],
+    selected_tickers=tickers,
+    starting_investment=starting_investment
+)
+
+st.session_state["daily_values"] = daily_values
+st.session_state["annual_results"] = annual_results
+st.session_state["individual_results"] = individual_results
 
                 st.success("Portfolio performance calculated successfully!")
 
@@ -489,7 +496,21 @@ with backtest_tab:
             y=["Portfolio Value ($)", "SPY Value ($)"],
             use_container_width=True
         )
+        # Individual Stock Performance
+st.subheader("Individual Company Performance")
 
+st.write(
+    "See how each selected company performed "
+    "during the testing period."
+)
+
+if "individual_results" in st.session_state:
+
+    st.dataframe(
+        st.session_state["individual_results"].round(2),
+        use_container_width=True,
+        hide_index=True
+    )
         # Annual Results
         st.subheader("Annual Performance Comparison")
 
