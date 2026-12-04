@@ -1029,6 +1029,242 @@ with comparison_tab:
 
             with st.expander("Stocks Unique to Strategy B"):
                 st.write(unique_top_b)
+                        # ==========================================
+            # HISTORICAL PERFORMANCE COMPARISON
+            # ==========================================
+
+            st.divider()
+
+            st.header("Historical Performance Comparison")
+
+            st.write(
+                "Test both strategies against SPY using the same "
+                "historical period and starting investment."
+            )
+
+            backtest_col1, backtest_col2 = st.columns(2)
+
+            with backtest_col1:
+
+                testing_period = st.selectbox(
+                    "Historical Testing Period",
+                    [1, 3, 5, 10],
+                    index=2,
+                    format_func=lambda x: f"{x} Years",
+                    key="comparison_testing_period"
+                )
+
+            with backtest_col2:
+
+                starting_investment = st.number_input(
+                    "Starting Investment ($)",
+                    min_value=1000,
+                    max_value=1000000,
+                    value=10000,
+                    step=1000,
+                    key="comparison_starting_investment"
+                )
+
+            if st.button(
+                "Run Historical Comparison",
+                key="run_historical_comparison"
+            ):
+
+                tickers_a = selected_a["Ticker"].tolist()
+                tickers_b = selected_b["Ticker"].tolist()
+
+                all_tickers = list(
+                    dict.fromkeys(tickers_a + tickers_b)
+                )
+
+                with st.spinner("Retrieving historical stock prices..."):
+
+                    try:
+
+                        historical_prices = get_historical_prices(
+                            all_tickers,
+                            years=testing_period
+                        )
+
+                        # Use identical dates for both portfolios
+                        common_tickers = all_tickers + ["SPY"]
+
+                        common_prices = historical_prices[
+                            common_tickers
+                        ].dropna()
+
+                        if len(common_prices) < 2:
+
+                            st.error(
+                                "Not enough common historical data "
+                                "for all selected companies."
+                            )
+
+                        else:
+
+                            # Strategy A performance
+                            daily_a, annual_a = calculate_portfolio_performance(
+                                common_prices,
+                                tickers_a,
+                                starting_investment
+                            )
+
+                            # Strategy B performance
+                            daily_b, annual_b = calculate_portfolio_performance(
+                                common_prices,
+                                tickers_b,
+                                starting_investment
+                            )
+
+                            # Individual company performance
+                            individual_a = calculate_individual_stock_performance(
+                                common_prices,
+                                tickers_a,
+                                starting_investment
+                            )
+
+                            individual_b = calculate_individual_stock_performance(
+                                common_prices,
+                                tickers_b,
+                                starting_investment
+                            )
+
+                            # Save results
+                            st.session_state["comparison_daily_a"] = daily_a
+                            st.session_state["comparison_daily_b"] = daily_b
+
+                            st.session_state["comparison_annual_a"] = annual_a
+                            st.session_state["comparison_annual_b"] = annual_b
+
+                            st.session_state["comparison_individual_a"] = individual_a
+                            st.session_state["comparison_individual_b"] = individual_b
+
+                            st.session_state["comparison_historical_prices"] = common_prices
+
+                            st.success(
+                                "Historical performance calculations completed!"
+                            )
+
+                    except Exception as e:
+
+                        st.error(
+                            f"Historical comparison failed: {e}"
+                        )
+
+            # ==========================================
+            # DISPLAY HISTORICAL RESULTS
+            # ==========================================
+
+            if "comparison_daily_a" in st.session_state:
+
+                daily_a = st.session_state["comparison_daily_a"]
+                daily_b = st.session_state["comparison_daily_b"]
+
+                individual_a = st.session_state["comparison_individual_a"]
+                individual_b = st.session_state["comparison_individual_b"]
+
+                # Combine portfolio values
+                comparison_chart = pd.DataFrame({
+                    "Strategy A": daily_a["Portfolio Value ($)"],
+                    "Strategy B": daily_b["Portfolio Value ($)"],
+                    "SPY": daily_a["SPY Value ($)"]
+                })
+
+                st.subheader("Portfolio Growth")
+
+                st.line_chart(comparison_chart)
+
+                # Calculate overall returns
+                def calculate_comparison_metrics(values):
+
+                    start_value = values.iloc[0]
+                    end_value = values.iloc[-1]
+
+                    total_return = (
+                        end_value / start_value - 1
+                    ) * 100
+
+                    days = (
+                        values.index[-1] - values.index[0]
+                    ).days
+
+                    cagr = (
+                        (end_value / start_value) ** (365.25 / days) - 1
+                    ) * 100
+
+                    return total_return, cagr, end_value
+
+                a_return, a_cagr, a_ending = calculate_comparison_metrics(
+                    comparison_chart["Strategy A"]
+                )
+
+                b_return, b_cagr, b_ending = calculate_comparison_metrics(
+                    comparison_chart["Strategy B"]
+                )
+
+                spy_return, spy_cagr, spy_ending = calculate_comparison_metrics(
+                    comparison_chart["SPY"]
+                )
+
+                st.subheader("Overall Performance")
+
+                performance_summary = pd.DataFrame({
+                    "Measurement": [
+                        "Total Return (%)",
+                        "CAGR (%)",
+                        "Ending Portfolio Value ($)",
+                        "Outperformance vs SPY (%)"
+                    ],
+                    "Strategy A": [
+                        a_return,
+                        a_cagr,
+                        a_ending,
+                        a_return - spy_return
+                    ],
+                    "Strategy B": [
+                        b_return,
+                        b_cagr,
+                        b_ending,
+                        b_return - spy_return
+                    ],
+                    "SPY": [
+                        spy_return,
+                        spy_cagr,
+                        spy_ending,
+                        0
+                    ]
+                })
+
+                st.dataframe(
+                    performance_summary,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                # Individual stock results
+                st.divider()
+
+                st.header("Individual Stock Performance")
+
+                stock_col1, stock_col2 = st.columns(2)
+
+                with stock_col1:
+
+                    st.subheader("Strategy A")
+
+                    st.dataframe(
+                        individual_a,
+                        use_container_width=True
+                    )
+
+                with stock_col2:
+
+                    st.subheader("Strategy B")
+
+                    st.dataframe(
+                        individual_b,
+                        use_container_width=True
+                    )
 
 
 
