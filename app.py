@@ -273,7 +273,45 @@ with backtest_tab:
     st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
+    # Strategy Selection
+st.subheader("Strategy Selection")
 
+st.write(
+    "Rank S&P 500 companies using your selected screening strategy "
+    "and select the top 10%."
+)
+
+if st.button("Select Top 10% of Companies"):
+
+    if "screening_results" not in st.session_state:
+
+        st.warning(
+            "Please run a screening strategy in the Stock Screener tab first."
+        )
+
+    else:
+
+        ranked_results = select_top_companies(
+            st.session_state["screening_results"],
+            top_percent=10
+        )
+
+        st.session_state["ranked_results"] = ranked_results
+
+        st.session_state["selected_companies"] = (
+            ranked_results[ranked_results["Selected"]]
+        )
+
+if "selected_companies" in st.session_state:
+
+    st.success(
+        f"{len(st.session_state['selected_companies'])} companies selected."
+    )
+
+    st.dataframe(
+        st.session_state["selected_companies"],
+        use_container_width=True
+    )
     # Historical Data Test
     st.subheader("Historical Data Test")
 
