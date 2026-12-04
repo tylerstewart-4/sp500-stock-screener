@@ -8,7 +8,8 @@ from screening.strategy_builder import screen_companies
 from backtesting.historical_data import get_historical_prices
 from backtesting.strategy_testing import (
     select_top_companies,
-    calculate_portfolio_performance
+    calculate_portfolio_performance,
+    calculate_individual_stock_performance
 )
 
 st.set_page_config(
