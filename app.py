@@ -6,7 +6,10 @@ from data_sources.yahoo_finance import get_company_data
 from calculations.valuation_metrics import calculate_all_metrics
 from screening.strategy_builder import screen_companies
 from backtesting.historical_data import get_historical_prices
-from backtesting.strategy_testing import select_top_companies
+from backtesting.strategy_testing import (
+    select_top_companies,
+    calculate_portfolio_performance
+)
 
 st.set_page_config(
     page_title="S&P 500 Stock Screener",
@@ -230,6 +233,7 @@ with screener_tab:
 
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
@@ -239,19 +243,17 @@ with backtest_tab:
     st.subheader("Strategy Backtesting")
 
     st.write(
-        "Test how your quantitative screening strategy would have "
-        "performed using historical market data."
-    )
-
-    st.info(
-        "Backtesting is currently under development. "
-        "These settings will be used for the historical simulation."
+        "Measure how your quantitative screening strategy "
+        "performed against the S&P 500 benchmark."
     )
 
     # Portfolio Settings
     st.subheader("Portfolio Settings")
 
-    st.write("The portfolio will select the top 10% of S&P 500 companies.")
+    st.write(
+        "The portfolio selects the top 10% of companies "
+        "and invests equally in each selected company."
+    )
 
     testing_period = st.selectbox(
         "Historical testing period",
@@ -260,10 +262,16 @@ with backtest_tab:
         format_func=lambda x: f"{x} years"
     )
 
-    rebalance_frequency = st.selectbox(
-        "Rebalancing frequency",
-        ["Monthly", "Quarterly", "Annually"],
-        index=2
+    starting_investment = st.number_input(
+        "Starting Investment ($)",
+        min_value=1000,
+        max_value=1000000,
+        value=10000,
+        step=1000
+    )
+
+    st.caption(
+        "Both your strategy and SPY will start with the same investment."
     )
 
     # Benchmark
@@ -275,8 +283,8 @@ with backtest_tab:
     st.subheader("Strategy Selection")
 
     st.write(
-        "Rank S&P 500 companies using your selected screening strategy "
-        "and select the top 10%."
+        "Run your screening strategy first, then select the top 10% "
+        "of companies to include in your portfolio."
     )
 
     if st.button("Select Top 10% of Companies"):
@@ -300,6 +308,11 @@ with backtest_tab:
                 ranked_results[ranked_results["Selected"]]
             )
 
+            # Clear old results when selection changes
+            st.session_state.pop("historical_prices", None)
+            st.session_state.pop("daily_values", None)
+            st.session_state.pop("annual_results", None)
+
     # Display selected companies
     if "selected_companies" in st.session_state:
 
@@ -312,8 +325,8 @@ with backtest_tab:
             use_container_width=True
         )
 
-    # Historical Data Test
-    st.subheader("Historical Data Test")
+    # Historical Data
+    st.subheader("Historical Data")
 
     if st.button("Download Historical Prices"):
 
@@ -335,7 +348,7 @@ with backtest_tab:
                 .tolist()
             )
 
-            with st.spinner("Downloading historical price data..."):
+            with st.spinner("Downloading historical prices..."):
 
                 historical_prices = get_historical_prices(
                     tickers,
@@ -350,34 +363,156 @@ with backtest_tab:
 
                     st.session_state["historical_prices"] = historical_prices
 
+                    # Clear old performance results
+                    st.session_state.pop("daily_values", None)
+                    st.session_state.pop("annual_results", None)
+
                     st.success("Historical prices downloaded successfully!")
 
-    # Display downloaded data
-    if "historical_prices" in st.session_state:
+    # Portfolio Performance Calculation
+    st.subheader("Portfolio Performance")
 
-        st.subheader("Historical Price Data")
+    if st.button("Calculate Portfolio Performance"):
 
-        st.dataframe(
-            st.session_state["historical_prices"],
+        if "historical_prices" not in st.session_state:
+
+            st.warning(
+                "Please download historical prices before calculating performance."
+            )
+
+        elif "selected_companies" not in st.session_state:
+
+            st.warning(
+                "Please select the top 10% of companies first."
+            )
+
+        else:
+
+            tickers = (
+                st.session_state["selected_companies"]["Ticker"]
+                .dropna()
+                .tolist()
+            )
+
+            try:
+
+                daily_values, annual_results = calculate_portfolio_performance(
+                    historical_prices=st.session_state["historical_prices"],
+                    selected_tickers=tickers,
+                    starting_investment=starting_investment
+                )
+
+                st.session_state["daily_values"] = daily_values
+                st.session_state["annual_results"] = annual_results
+
+                st.success("Portfolio performance calculated successfully!")
+
+            except (ValueError, KeyError, ZeroDivisionError) as error:
+
+                st.error(f"Unable to calculate performance: {error}")
+
+    # Display Performance Results
+    if "daily_values" in st.session_state:
+
+        daily_values = st.session_state["daily_values"]
+        annual_results = st.session_state["annual_results"]
+
+        # Final portfolio values
+        portfolio_ending_value = daily_values[
+            "Portfolio Value ($)"
+        ].iloc[-1]
+
+        spy_ending_value = daily_values[
+            "SPY Value ($)"
+        ].iloc[-1]
+
+        portfolio_profit = portfolio_ending_value - starting_investment
+        spy_profit = spy_ending_value - starting_investment
+
+        portfolio_return = (
+            portfolio_ending_value / starting_investment - 1
+        ) * 100
+
+        spy_return = (
+            spy_ending_value / starting_investment - 1
+        ) * 100
+
+        outperformance = portfolio_return - spy_return
+
+        # Summary
+        st.subheader("Overall Performance")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.markdown("**Your Top 10% Portfolio**")
+
+            st.metric(
+                "Ending Value",
+                f"${portfolio_ending_value:,.2f}",
+                f"{portfolio_return:+.2f}%"
+            )
+
+            st.write(
+                f"Total Profit: ${portfolio_profit:,.2f}"
+            )
+
+        with col2:
+
+            st.markdown("**SPY Benchmark**")
+
+            st.metric(
+                "Ending Value",
+                f"${spy_ending_value:,.2f}",
+                f"{spy_return:+.2f}%"
+            )
+
+            st.write(
+                f"Total Profit: ${spy_profit:,.2f}"
+            )
+
+        st.divider()
+
+        st.metric(
+            "Strategy Outperformance",
+            f"{outperformance:+.2f} percentage points",
+            f"${portfolio_ending_value - spy_ending_value:+,.2f} difference"
+        )
+
+        # Growth Chart
+        st.subheader("Portfolio Growth Over Time")
+
+        st.line_chart(
+            daily_values,
+            y=["Portfolio Value ($)", "SPY Value ($)"],
             use_container_width=True
         )
 
-        st.write(
-            "Number of trading days:",
-            len(st.session_state["historical_prices"])
+        # Annual Results
+        st.subheader("Annual Performance Comparison")
+
+        st.dataframe(
+            annual_results.round(2),
+            use_container_width=True,
+            hide_index=True
         )
 
-        st.write(
-            "Stocks retrieved:",
-            len(st.session_state["historical_prices"].columns)
+        st.caption(
+            "Annual returns are based on calendar-year ending values. "
+            "The first year may be a partial year depending on the "
+            "historical data start date."
         )
 
-    # Backtesting Results
-    st.subheader("Backtesting Results")
+    # Raw Historical Data
+    if "historical_prices" in st.session_state:
 
-    st.write(
-        "Annual returns, strategy comparisons, and performance "
-        "charts will appear here once the backtesting engine is built."
-    )
+        with st.expander("View Raw Historical Stock Prices"):
+
+            st.dataframe(
+                st.session_state["historical_prices"],
+                use_container_width=True
+            )
+
 
 
