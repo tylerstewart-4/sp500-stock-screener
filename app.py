@@ -921,6 +921,115 @@ with comparison_tab:
 
             with st.expander("Companies Only Passed by Strategy B"):
                 st.write(unique_b)
+            
+            # ==========================================
+            # TOP 10% STOCK SELECTION
+            # ==========================================
+
+            st.divider()
+
+            st.header("Top 10% Stock Selection")
+
+            # Rank companies independently
+            ranked_a = select_top_companies(
+                results_a,
+                top_percent=10
+            )
+
+            ranked_b = select_top_companies(
+                results_b,
+                top_percent=10
+            )
+
+            # Keep selected companies
+            selected_a = ranked_a[
+                ranked_a["Selected"] == True
+            ].copy()
+
+            selected_b = ranked_b[
+                ranked_b["Selected"] == True
+            ].copy()
+
+            # Save results
+            st.session_state["comparison_a_ranked"] = ranked_a
+            st.session_state["comparison_b_ranked"] = ranked_b
+
+            st.session_state["comparison_a_selected"] = selected_a
+            st.session_state["comparison_b_selected"] = selected_b
+
+            # Display selection counts
+            select_col1, select_col2 = st.columns(2)
+
+            select_col1.metric(
+                "Strategy A Selected",
+                len(selected_a)
+            )
+
+            select_col2.metric(
+                "Strategy B Selected",
+                len(selected_b)
+            )
+
+            # Display selected companies
+            display_col1, display_col2 = st.columns(2)
+
+            with display_col1:
+
+                st.subheader("Strategy A - Selected Stocks")
+
+                st.dataframe(
+                    selected_a,
+                    use_container_width=True
+                )
+
+            with display_col2:
+
+                st.subheader("Strategy B - Selected Stocks")
+
+                st.dataframe(
+                    selected_b,
+                    use_container_width=True
+                )
+
+            # ==========================================
+            # TOP 10% OVERLAP COMPARISON
+            # ==========================================
+
+            top_a = set(selected_a["Ticker"])
+            top_b = set(selected_b["Ticker"])
+
+            shared_top = sorted(top_a & top_b)
+            unique_top_a = sorted(top_a - top_b)
+            unique_top_b = sorted(top_b - top_a)
+
+            st.subheader("Top 10% Selection Differences")
+
+            overlap_col1, overlap_col2, overlap_col3 = st.columns(3)
+
+            overlap_col1.metric(
+                "Selected by Both",
+                len(shared_top)
+            )
+
+            overlap_col2.metric(
+                "Only Strategy A",
+                len(unique_top_a)
+            )
+
+            overlap_col3.metric(
+                "Only Strategy B",
+                len(unique_top_b)
+            )
+
+            with st.expander("Stocks Selected by Both Strategies"):
+                st.write(shared_top)
+
+            with st.expander("Stocks Unique to Strategy A"):
+                st.write(unique_top_a)
+
+            with st.expander("Stocks Unique to Strategy B"):
+                st.write(unique_top_b)
+
 
 
 
