@@ -155,3 +155,70 @@ def calculate_portfolio_performance(
     )
 
     return daily_values, annual_results
+    
+def calculate_individual_stock_performance(
+    historical_prices,
+    selected_tickers,
+    starting_investment=10000
+):
+    """
+    Calculate individual stock performance within
+    an equally weighted portfolio.
+    """
+
+    selected_tickers = list(dict.fromkeys(selected_tickers))
+
+    required_tickers = selected_tickers + ["SPY"]
+
+    prices = historical_prices[required_tickers].dropna()
+
+    if prices.empty or len(prices) < 2:
+        raise ValueError("Not enough common historical price data.")
+
+    initial_prices = prices.iloc[0]
+    final_prices = prices.iloc[-1]
+
+    allocation = starting_investment / len(selected_tickers)
+
+    results = []
+
+    for ticker in selected_tickers:
+
+        starting_price = initial_prices[ticker]
+        ending_price = final_prices[ticker]
+
+        if starting_price <= 0:
+            continue
+
+        ending_value = (
+            allocation * ending_price / starting_price
+        )
+
+        profit_loss = ending_value - allocation
+
+        stock_return = (
+            ending_price / starting_price - 1
+        ) * 100
+
+        contribution = (
+            profit_loss / starting_investment
+        ) * 100
+
+        results.append({
+            "Ticker": ticker,
+            "Starting Allocation ($)": allocation,
+            "Starting Price ($)": starting_price,
+            "Ending Price ($)": ending_price,
+            "Ending Value ($)": ending_value,
+            "Profit/Loss ($)": profit_loss,
+            "Return (%)": stock_return,
+            "Portfolio Contribution (%)": contribution
+        })
+
+    results_df = pd.DataFrame(results)
+
+    return results_df.sort_values(
+        by="Return (%)",
+        ascending=False
+    ).reset_index(drop=True)
+
