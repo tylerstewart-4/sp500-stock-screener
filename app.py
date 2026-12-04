@@ -18,188 +18,205 @@ st.title("📈 S&P 500 Quantitative Value Screener")
 # Load S&P 500 companies
 sp500 = pd.read_csv("data/sp500_tickers.csv")
 
-# TEMPORARY: Only test the first 3 companies
+# TEMPORARY: Only test the first 5 companies
 sp500 = sp500.head(5)
 
-st.subheader("S&P 500 Companies")
-
-st.write(f"Number of companies: {len(sp500)}")
-
-st.dataframe(sp500, use_container_width=True)
-
-
-
-if st.button("Retrieve Financial Data"):
-
-    with st.spinner("Retrieving company financial data..."):
-
-        company_results = []
-
-        progress_bar = st.progress(0)
-        status_text = st.empty()
-
-        total_companies = len(sp500)
-
-        for i, ticker in enumerate(sp500["Ticker"], start=1):
-
-            status_text.write(
-                f"Retrieving {ticker} ({i} of {total_companies})..."
-            )
-
-            company_data = get_company_data(ticker)
-            metrics = calculate_all_metrics(company_data)
-
-            company_results.append(metrics)
-
-            progress_bar.progress(i / total_companies)
-
-        financial_df = pd.DataFrame(company_results)
-
-        st.session_state["financial_df"] = financial_df
-
-        status_text.success(
-            f"Completed! Retrieved data for {total_companies} companies."
-        )
-
-
-
-# Strategy Builder
-st.subheader("Build Your Screening Strategy")
-
-st.write("Choose your financial metrics and set your own requirements.")
-
-# First row of metrics
-col1, col2, col3, col4 = st.columns(4)
-
-with col1:
-    use_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True)
-    ebit_threshold = st.number_input(
-        "Minimum EBIT Yield (%)",
-        value=4.0,
-        step=0.5
-    )
-
-with col2:
-    use_gross_profit = st.checkbox("Use Gross Profits Yield", value=True)
-    gross_threshold = st.number_input(
-        "Minimum Gross Profits Yield (%)",
-        value=5.0,
-        step=0.5
-    )
-
-with col3:
-    use_fcf = st.checkbox("Use FCF Yield", value=True)
-    fcf_threshold = st.number_input(
-        "Minimum FCF Yield (%)",
-        value=2.5,
-        step=0.5
-    )
-
-with col4:
-    use_earnings = st.checkbox("Use Earnings Yield", value=True)
-    earnings_threshold = st.number_input(
-        "Minimum Earnings Yield (%)",
-        value=3.0,
-        step=0.5
-    )
-
-
-# Second row of metrics
-col5, col6, col7, col8 = st.columns(4)
-
-with col5:
-    use_ebitda = st.checkbox("Use EBITDA Enterprise Yield", value=True)
-    ebitda_threshold = st.number_input(
-        "Minimum EBITDA Yield (%)",
-        value=6.0,
-        step=0.5
-    )
-
-with col6:
-    use_roe = st.checkbox("Use ROE", value=True)
-    roe_threshold = st.number_input(
-        "Minimum ROE (%)",
-        value=15.0,
-        step=1.0
-    )
-
-with col7:
-    use_debt = st.checkbox("Use Debt-to-EBITDA", value=True)
-    debt_threshold = st.number_input(
-        "Maximum Debt-to-EBITDA (x)",
-        value=3.0,
-        step=0.5
-    )
-
-with col8:
-    use_revenue = st.checkbox("Use Revenue Enterprise Yield", value=True)
-    revenue_threshold = st.number_input(
-        "Minimum Revenue Yield (%)",
-        value=10.0,
-        step=0.5
-    )
-
-
-# Build selected thresholds
-thresholds = {}
-
-if use_ebit:
-    thresholds["EBIT Enterprise Yield (%)"] = ebit_threshold
-
-if use_gross_profit:
-    thresholds["Gross Profits Yield (%)"] = gross_threshold
-
-if use_fcf:
-    thresholds["FCF Yield (%)"] = fcf_threshold
-
-if use_earnings:
-    thresholds["Earnings Yield (%)"] = earnings_threshold
-
-if use_ebitda:
-    thresholds["EBITDA Enterprise Yield (%)"] = ebitda_threshold
-
-if use_roe:
-    thresholds["ROE (%)"] = roe_threshold
-
-if use_debt:
-    thresholds["Debt-to-EBITDA (x)"] = debt_threshold
-
-if use_revenue:
-    thresholds["Revenue Enterprise Yield (%)"] = revenue_threshold
-
-
-# Screening rules
-rule_choice = st.radio(
-    "Screening rule",
-    ["Pass All", "Pass Minimum"]
+# Create application tabs
+screener_tab, backtest_tab = st.tabs(
+    ["Stock Screener", "Backtesting"]
 )
 
-minimum_passes = None
 
-if rule_choice == "Pass Minimum" and thresholds:
+# ==========================================
+# STOCK SCREENER TAB
+# ==========================================
 
-    minimum_passes = st.number_input(
-        "Minimum number of metrics to pass",
-        min_value=1,
-        max_value=len(thresholds),
-        value=1
+with screener_tab:
+
+    st.subheader("S&P 500 Companies")
+
+    st.write(f"Number of companies: {len(sp500)}")
+
+    st.dataframe(sp500, use_container_width=True)
+
+    if st.button("Retrieve Financial Data"):
+
+        with st.spinner("Retrieving company financial data..."):
+
+            company_results = []
+
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+
+            total_companies = len(sp500)
+
+            for i, ticker in enumerate(sp500["Ticker"], start=1):
+
+                status_text.write(
+                    f"Retrieving {ticker} ({i} of {total_companies})..."
+                )
+
+                company_data = get_company_data(ticker)
+                metrics = calculate_all_metrics(company_data)
+
+                company_results.append(metrics)
+
+                progress_bar.progress(i / total_companies)
+
+            financial_df = pd.DataFrame(company_results)
+
+            st.session_state["financial_df"] = financial_df
+
+            status_text.success(
+                f"Completed! Retrieved data for {total_companies} companies."
+            )
+
+    # Strategy Builder
+    st.subheader("Build Your Screening Strategy")
+
+    st.write(
+        "Choose your financial metrics and set your own requirements."
     )
 
+    # First row of metrics
+    col1, col2, col3, col4 = st.columns(4)
 
-if st.button("Run Screening Strategy"):
+    with col1:
+        use_ebit = st.checkbox("Use EBIT Enterprise Yield", value=True)
+        ebit_threshold = st.number_input(
+            "Minimum EBIT Yield (%)",
+            value=4.0,
+            step=0.5
+        )
 
-    screening_results = screen_companies(
-        st.session_state["financial_df"].to_dict("records"),
-        thresholds,
-        rule="all" if rule_choice == "Pass All" else "minimum",
-        minimum_passes=minimum_passes
+    with col2:
+        use_gross_profit = st.checkbox(
+            "Use Gross Profits Yield", value=True
+        )
+        gross_threshold = st.number_input(
+            "Minimum Gross Profits Yield (%)",
+            value=5.0,
+            step=0.5
+        )
+
+    with col3:
+        use_fcf = st.checkbox("Use FCF Yield", value=True)
+        fcf_threshold = st.number_input(
+            "Minimum FCF Yield (%)",
+            value=2.5,
+            step=0.5
+        )
+
+    with col4:
+        use_earnings = st.checkbox("Use Earnings Yield", value=True)
+        earnings_threshold = st.number_input(
+            "Minimum Earnings Yield (%)",
+            value=3.0,
+            step=0.5
+        )
+
+    # Second row of metrics
+    col5, col6, col7, col8 = st.columns(4)
+
+    with col5:
+        use_ebitda = st.checkbox(
+            "Use EBITDA Enterprise Yield", value=True
+        )
+        ebitda_threshold = st.number_input(
+            "Minimum EBITDA Yield (%)",
+            value=6.0,
+            step=0.5
+        )
+
+    with col6:
+        use_roe = st.checkbox("Use ROE", value=True)
+        roe_threshold = st.number_input(
+            "Minimum ROE (%)",
+            value=15.0,
+            step=1.0
+        )
+
+    with col7:
+        use_debt = st.checkbox("Use Debt-to-EBITDA", value=True)
+        debt_threshold = st.number_input(
+            "Maximum Debt-to-EBITDA (x)",
+            value=3.0,
+            step=0.5
+        )
+
+    with col8:
+        use_revenue = st.checkbox(
+            "Use Revenue Enterprise Yield", value=True
+        )
+        revenue_threshold = st.number_input(
+            "Minimum Revenue Yield (%)",
+            value=10.0,
+            step=0.5
+        )
+
+    # Build selected thresholds
+    thresholds = {}
+
+    if use_ebit:
+        thresholds["EBIT Enterprise Yield (%)"] = ebit_threshold
+
+    if use_gross_profit:
+        thresholds["Gross Profits Yield (%)"] = gross_threshold
+
+    if use_fcf:
+        thresholds["FCF Yield (%)"] = fcf_threshold
+
+    if use_earnings:
+        thresholds["Earnings Yield (%)"] = earnings_threshold
+
+    if use_ebitda:
+        thresholds["EBITDA Enterprise Yield (%)"] = ebitda_threshold
+
+    if use_roe:
+        thresholds["ROE (%)"] = roe_threshold
+
+    if use_debt:
+        thresholds["Debt-to-EBITDA (x)"] = debt_threshold
+
+    if use_revenue:
+        thresholds["Revenue Enterprise Yield (%)"] = revenue_threshold
+
+    # Screening rules
+    rule_choice = st.radio(
+        "Screening rule",
+        ["Pass All", "Pass Minimum"]
     )
 
-    st.session_state["screening_results"] = screening_results
+    minimum_passes = None
 
+    if rule_choice == "Pass Minimum" and thresholds:
 
+        minimum_passes = st.number_input(
+            "Minimum number of metrics to pass",
+            min_value=1,
+            max_value=len(thresholds),
+            value=1
+        )
 
-    # Display screening results
+    if st.button("Run Screening Strategy"):
+
+        if "financial_df" not in st.session_state:
+            st.warning("Please retrieve financial data first.")
+
+        elif not thresholds:
+            st.warning("Please select at least one financial metric.")
+
+        else:
+            screening_results = screen_companies(
+                st.session_state["financial_df"].to_dict("records"),
+                thresholds,
+                rule="all" if rule_choice == "Pass All" else "minimum",
+                minimum_passes=minimum_passes
+            )
+
+            st.session_state["screening_results"] = screening_results
+
+    # Display results outside the button
     if "screening_results" in st.session_state:
 
         st.subheader("Screening Results")
@@ -208,4 +225,55 @@ if st.button("Run Screening Strategy"):
             st.session_state["screening_results"],
             use_container_width=True
         )
+
+
+# ==========================================
+# BACKTESTING TAB
+# ==========================================
+
+with backtest_tab:
+
+    st.subheader("Strategy Backtesting")
+
+    st.write(
+        "Test how your quantitative screening strategy would have "
+        "performed using historical market data."
+    )
+
+    st.info(
+        "Backtesting is currently under development. "
+        "These settings will be used when we implement the historical simulation."
+    )
+
+    st.subheader("Portfolio Settings")
+
+    portfolio_size = st.selectbox(
+        "Number of stocks in portfolio",
+        [5, 10, 20, 30, 50],
+        index=1
+    )
+
+    rebalance_frequency = st.selectbox(
+        "Rebalancing frequency",
+        ["Monthly", "Quarterly", "Annually"],
+        index=1
+    )
+
+    testing_period = st.selectbox(
+        "Historical testing period",
+        [1, 3, 5, 10],
+        index=2,
+        format_func=lambda x: f"{x} years"
+    )
+
+    st.subheader("Benchmark")
+
+    st.write("S&P 500 Benchmark: SPY")
+
+    st.subheader("Backtesting Results")
+
+    st.write(
+        "Portfolio returns, benchmark comparisons, and performance "
+        "charts will appear here once the backtesting engine is built."
+    )
 
