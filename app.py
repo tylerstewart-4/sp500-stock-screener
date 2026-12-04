@@ -235,6 +235,7 @@ with screener_tab:
 
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
@@ -313,6 +314,7 @@ with backtest_tab:
             st.session_state.pop("historical_prices", None)
             st.session_state.pop("daily_values", None)
             st.session_state.pop("annual_results", None)
+            st.session_state.pop("individual_results", None)
 
     # Display selected companies
     if "selected_companies" in st.session_state:
@@ -367,6 +369,7 @@ with backtest_tab:
                     # Clear old performance results
                     st.session_state.pop("daily_values", None)
                     st.session_state.pop("annual_results", None)
+                    st.session_state.pop("individual_results", None)
 
                     st.success("Historical prices downloaded successfully!")
 
@@ -395,25 +398,27 @@ with backtest_tab:
                 .tolist()
             )
 
-                    try:
-            daily_values, annual_results = calculate_portfolio_performance(
-                historical_prices=st.session_state["historical_prices"],
-                selected_tickers=tickers,
-                starting_investment=starting_investment
-            )
+            try:
 
-            individual_results = calculate_individual_stock_performance(
-                historical_prices=st.session_state["historical_prices"],
-                selected_tickers=tickers,
-                starting_investment=starting_investment
-            )
+                daily_values, annual_results = calculate_portfolio_performance(
+                    historical_prices=st.session_state["historical_prices"],
+                    selected_tickers=tickers,
+                    starting_investment=starting_investment
+                )
 
-            st.session_state["daily_values"] = daily_values
-            st.session_state["annual_results"] = annual_results
-            st.session_state["individual_results"] = individual_results
+                individual_results = calculate_individual_stock_performance(
+                    historical_prices=st.session_state["historical_prices"],
+                    selected_tickers=tickers,
+                    starting_investment=starting_investment
+                )
 
-        except Exception as e:
-            st.error(f"Error calculating portfolio performance: {e}")
+                st.session_state["daily_values"] = daily_values
+                st.session_state["annual_results"] = annual_results
+                st.session_state["individual_results"] = individual_results
+
+            except Exception as e:
+
+                st.error(f"Error calculating portfolio performance: {e}")
 
     # Display Performance Results
     if "daily_values" in st.session_state:
@@ -492,21 +497,23 @@ with backtest_tab:
             y=["Portfolio Value ($)", "SPY Value ($)"],
             use_container_width=True
         )
+
         # Individual Stock Performance
-st.subheader("Individual Company Performance")
+        st.subheader("Individual Company Performance")
 
-st.write(
-    "See how each selected company performed "
-    "during the testing period."
-)
+        st.write(
+            "See how each selected company performed "
+            "during the testing period."
+        )
 
-if "individual_results" in st.session_state:
+        if "individual_results" in st.session_state:
 
-    st.dataframe(
-        st.session_state["individual_results"].round(2),
-        use_container_width=True,
-        hide_index=True
-    )
+            st.dataframe(
+                st.session_state["individual_results"].round(2),
+                use_container_width=True,
+                hide_index=True
+            )
+
         # Annual Results
         st.subheader("Annual Performance Comparison")
 
@@ -531,6 +538,7 @@ if "individual_results" in st.session_state:
                 st.session_state["historical_prices"],
                 use_container_width=True
             )
+
 
 
 
