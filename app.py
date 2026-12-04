@@ -396,28 +396,24 @@ with backtest_tab:
             )
 
             try:
+    daily_values, annual_results = calculate_portfolio_performance(
+        historical_prices=st.session_state["historical_prices"],
+        selected_tickers=tickers,
+        starting_investment=starting_investment
+    )
 
-               daily_values, annual_results = calculate_portfolio_performance(
-    historical_prices=st.session_state["historical_prices"],
-    selected_tickers=tickers,
-    starting_investment=starting_investment
-)
+    individual_results = calculate_individual_stock_performance(
+        historical_prices=st.session_state["historical_prices"],
+        selected_tickers=tickers,
+        starting_investment=starting_investment
+    )
 
-individual_results = calculate_individual_stock_performance(
-    historical_prices=st.session_state["historical_prices"],
-    selected_tickers=tickers,
-    starting_investment=starting_investment
-)
+    st.session_state["daily_values"] = daily_values
+    st.session_state["annual_results"] = annual_results
+    st.session_state["individual_results"] = individual_results
 
-st.session_state["daily_values"] = daily_values
-st.session_state["annual_results"] = annual_results
-st.session_state["individual_results"] = individual_results
-
-                st.success("Portfolio performance calculated successfully!")
-
-            except (ValueError, KeyError, ZeroDivisionError) as error:
-
-                st.error(f"Unable to calculate performance: {error}")
+except Exception as e:
+    st.error(f"Error calculating portfolio performance: {e}")
 
     # Display Performance Results
     if "daily_values" in st.session_state:
