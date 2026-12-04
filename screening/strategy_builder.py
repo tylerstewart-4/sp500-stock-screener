@@ -2,6 +2,12 @@
 import pandas as pd
 
 
+# Metrics where a lower value is better
+LOWER_IS_BETTER = [
+    "Debt-to-EBITDA (x)"
+]
+
+
 def evaluate_company(
     company_metrics,
     thresholds,
@@ -9,16 +15,14 @@ def evaluate_company(
     minimum_passes=None
 ):
     """
-    Evaluate a company using user-selected valuation metrics.
+    Evaluate a company using user-selected financial metrics.
 
-    thresholds:
-        Dictionary containing selected metrics and
-        their minimum acceptable percentages.
+    Higher-is-better metrics must meet or exceed their threshold.
+    Lower-is-better metrics must be at or below their threshold.
 
     rule:
         "all" = company must pass every selected metric.
-        "minimum" = company must pass a minimum number
-                    of selected metrics.
+        "minimum" = company must pass a minimum number of metrics.
     """
 
     results = {
@@ -37,13 +41,23 @@ def evaluate_company(
             status = "N/A"
             missing += 1
 
-        elif value >= threshold:
-            status = "PASS"
-            passed += 1
+        elif metric in LOWER_IS_BETTER:
+
+            if value <= threshold:
+                status = "PASS"
+                passed += 1
+            else:
+                status = "FAIL"
+                failed += 1
 
         else:
-            status = "FAIL"
-            failed += 1
+
+            if value >= threshold:
+                status = "PASS"
+                passed += 1
+            else:
+                status = "FAIL"
+                failed += 1
 
         results[metric] = value
         results[f"{metric} Status"] = status
@@ -94,9 +108,7 @@ def screen_companies(
     rule="all",
     minimum_passes=None
 ):
-    """
-    Screen multiple companies using the same strategy.
-    """
+    """Screen multiple companies using the same strategy."""
 
     results = []
 
