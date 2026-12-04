@@ -20,7 +20,7 @@ st.title("📈 S&P 500 Quantitative Value Screener")
 sp500 = pd.read_csv("data/sp500_tickers.csv")
 
 # TEMPORARY: Only test the first 5 companies
-sp500 = sp500.head(5)
+sp500 = sp500.head(100)
 
 # Create application tabs
 screener_tab, backtest_tab = st.tabs(
