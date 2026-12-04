@@ -229,6 +229,7 @@ with screener_tab:
 
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
@@ -250,17 +251,7 @@ with backtest_tab:
     # Portfolio Settings
     st.subheader("Portfolio Settings")
 
-    portfolio_size = st.selectbox(
-        "Number of stocks in portfolio",
-        [5, 10, 20, 30, 50],
-        index=1
-    )
-
-    rebalance_frequency = st.selectbox(
-        "Rebalancing frequency",
-        ["Monthly", "Quarterly", "Annually"],
-        index=1
-    )
+    st.write("The portfolio will select the top 10% of S&P 500 companies.")
 
     testing_period = st.selectbox(
         "Historical testing period",
@@ -269,64 +260,77 @@ with backtest_tab:
         format_func=lambda x: f"{x} years"
     )
 
+    rebalance_frequency = st.selectbox(
+        "Rebalancing frequency",
+        ["Monthly", "Quarterly", "Annually"],
+        index=2
+    )
+
     # Benchmark
     st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
+
     # Strategy Selection
-st.subheader("Strategy Selection")
+    st.subheader("Strategy Selection")
 
-st.write(
-    "Rank S&P 500 companies using your selected screening strategy "
-    "and select the top 10%."
-)
-
-if st.button("Select Top 10% of Companies"):
-
-    if "screening_results" not in st.session_state:
-
-        st.warning(
-            "Please run a screening strategy in the Stock Screener tab first."
-        )
-
-    else:
-
-        ranked_results = select_top_companies(
-            st.session_state["screening_results"],
-            top_percent=10
-        )
-
-        st.session_state["ranked_results"] = ranked_results
-
-        st.session_state["selected_companies"] = (
-            ranked_results[ranked_results["Selected"]]
-        )
-
-if "selected_companies" in st.session_state:
-
-    st.success(
-        f"{len(st.session_state['selected_companies'])} companies selected."
+    st.write(
+        "Rank S&P 500 companies using your selected screening strategy "
+        "and select the top 10%."
     )
 
-    st.dataframe(
-        st.session_state["selected_companies"],
-        use_container_width=True
-    )
+    if st.button("Select Top 10% of Companies"):
+
+        if "screening_results" not in st.session_state:
+
+            st.warning(
+                "Please run a screening strategy in the Stock Screener tab first."
+            )
+
+        else:
+
+            ranked_results = select_top_companies(
+                st.session_state["screening_results"],
+                top_percent=10
+            )
+
+            st.session_state["ranked_results"] = ranked_results
+
+            st.session_state["selected_companies"] = (
+                ranked_results[ranked_results["Selected"]]
+            )
+
+    # Display selected companies
+    if "selected_companies" in st.session_state:
+
+        st.success(
+            f"{len(st.session_state['selected_companies'])} companies selected."
+        )
+
+        st.dataframe(
+            st.session_state["selected_companies"],
+            use_container_width=True
+        )
+
     # Historical Data Test
     st.subheader("Historical Data Test")
 
     if st.button("Download Historical Prices"):
 
-        if "financial_df" not in st.session_state:
+        if "selected_companies" not in st.session_state:
 
             st.warning(
-                "Please retrieve financial data in the Stock Screener tab first."
+                "Please select the top 10% of companies first."
             )
+
+        elif st.session_state["selected_companies"].empty:
+
+            st.warning("No companies were selected.")
 
         else:
 
             tickers = (
-                st.session_state["financial_df"]["Ticker"]
+                st.session_state["selected_companies"]["Ticker"]
                 .dropna()
                 .tolist()
             )
@@ -372,7 +376,7 @@ if "selected_companies" in st.session_state:
     st.subheader("Backtesting Results")
 
     st.write(
-        "Portfolio returns, benchmark comparisons, and performance "
+        "Annual returns, strategy comparisons, and performance "
         "charts will appear here once the backtesting engine is built."
     )
 
