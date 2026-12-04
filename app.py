@@ -1386,6 +1386,359 @@ with comparison_tab:
                         individual_b,
                         use_container_width=True
                     )
+                
+# ==========================================
+# GUIDE & EXPLANATIONS TAB
+# ==========================================
+
+with guide_tab:
+
+    st.title("Guide & Explanations")
+
+    st.write(
+        "This guide explains the financial metrics used in the stock screener, "
+        "how each section of the application works, and how to interpret the results."
+    )
+
+    st.divider()
+
+    # ==========================================
+    # SECTION 1: FINANCIAL METRICS
+    # ==========================================
+
+    st.header("1. Understanding the Financial Metrics")
+
+    st.write(
+        "The application uses eight financial metrics to evaluate companies. "
+        "These metrics focus on valuation, profitability, and financial health."
+    )
+
+    with st.expander("EBIT Enterprise Yield (%)", expanded=True):
+
+        st.markdown("""
+        **What it measures:**
+
+        Measures a company's operating earnings relative to its total enterprise value.
+
+        **Formula:**
+
+        EBIT / Enterprise Value × 100
+
+        **How to interpret it:**
+
+        A higher percentage generally suggests that a company generates more operating
+        earnings relative to its total business value.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Gross Profits Yield (%)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Compares a company's gross profit to its enterprise value.
+
+        **Formula:**
+
+        Gross Profit / Enterprise Value × 100
+
+        **How to interpret it:**
+
+        A higher percentage means the company generates more gross profit relative
+        to its total business value.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Free Cash Flow (FCF) Yield (%)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Measures how much free cash flow a company generates relative to its enterprise value.
+
+        **Formula:**
+
+        Free Cash Flow / Enterprise Value × 100
+
+        **How to interpret it:**
+
+        A higher percentage generally indicates that a company generates more cash
+        relative to its total business value. Free cash flow is the cash remaining
+        after capital expenditures.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Earnings Yield (%)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Measures a company's net income relative to its market capitalization.
+
+        **Formula:**
+
+        Net Income / Market Capitalization × 100
+
+        **How to interpret it:**
+
+        Earnings yield is the inverse of the Price-to-Earnings (P/E) ratio.
+        A higher percentage generally means investors are paying less for each
+        dollar of company earnings.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("EBITDA Enterprise Yield (%)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Compares a company's EBITDA to its enterprise value.
+
+        EBITDA means earnings before interest, taxes, depreciation, and amortization.
+
+        **Formula:**
+
+        EBITDA / Enterprise Value × 100
+
+        **How to interpret it:**
+
+        A higher percentage generally indicates more EBITDA relative to the company's
+        total business value.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Revenue Enterprise Yield (%)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Compares a company's revenue to its enterprise value.
+
+        **Formula:**
+
+        Revenue / Enterprise Value × 100
+
+        **How to interpret it:**
+
+        A higher percentage means the company generates more revenue relative
+        to its total business value.
+
+        However, revenue does not account for operating costs or profitability.
+        A company can have high revenue but still lose money.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Return on Equity (ROE %)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Measures how effectively a company generates net income using shareholders' equity.
+
+        **Formula:**
+
+        Net Income / Shareholders' Equity × 100
+
+        **How to interpret it:**
+
+        A higher percentage generally indicates that a company generates more
+        profit relative to the equity invested in the business.
+
+        Extremely high ROE should be investigated because it can sometimes result
+        from high debt or unusually low shareholders' equity.
+
+        **Screening preference:** Higher is generally preferred.
+        """)
+
+    with st.expander("Debt-to-EBITDA (x)"):
+
+        st.markdown("""
+        **What it measures:**
+
+        Compares a company's total debt to its EBITDA.
+
+        **Formula:**
+
+        Total Debt / EBITDA
+
+        **How to interpret it:**
+
+        This ratio gives an indication of how large a company's debt is relative
+        to its operating earnings.
+
+        For example, a ratio of 2.0x means total debt is twice the company's EBITDA.
+
+        A lower ratio generally indicates less debt relative to earnings.
+
+        **Screening preference:** Lower is generally preferred.
+        """)
+
+    st.divider()
+
+    # ==========================================
+    # SECTION 2: STOCK SCREENER
+    # ==========================================
+
+    st.header("2. How the Stock Screener Works")
+
+    st.write("""
+    The Stock Screener evaluates companies using financial metrics and
+    user-selected thresholds.
+
+    **How to use it:**
+
+    1. Retrieve financial data for the available S&P 500 companies.
+    2. Select the financial metrics you want to evaluate.
+    3. Set a minimum or maximum threshold for each metric.
+    4. Choose a screening rule.
+    5. Run the screening strategy to view the results.
+    """)
+
+    st.subheader("Screening Rules")
+
+    st.markdown("""
+    - **Pass All:** A company must pass every selected metric to pass the strategy.
+    - **Pass Minimum:** A company only needs to pass the minimum number of selected
+      metrics set by the user.
+
+    A company can pass some metrics and fail others. The results show how many
+    metrics it passed, failed, or had missing data for.
+    """)
+
+    st.subheader("BUY / HOLD / SELL Classifications")
+
+    st.markdown("""
+    The user can adjust the minimum number of metrics a company must pass
+    to receive a BUY or HOLD classification.
+
+    - **BUY:** Meets or exceeds the BUY threshold.
+    - **HOLD:** Meets the HOLD threshold but does not reach the BUY threshold.
+    - **SELL:** Does not reach the HOLD threshold.
+
+    These classifications are based on the number of metrics passed.
+    They are screening labels, not personalized investment recommendations.
+    """)
+
+    st.divider()
+
+    # ==========================================
+    # SECTION 3: BACKTESTING
+    # ==========================================
+
+    st.header("3. How Backtesting Works")
+
+    st.write("""
+    Backtesting uses historical stock prices to examine how a selected group
+    of companies would have performed over a previous period.
+    """)
+
+    st.subheader("What the Backtesting Tab Does")
+
+    st.markdown("""
+    1. Uses the companies selected by the screening strategy.
+    2. Retrieves historical stock price data.
+    3. Calculates the performance of an equally weighted portfolio.
+    4. Compares the portfolio against SPY, an ETF that tracks the S&P 500.
+    5. Displays portfolio growth and performance results.
+    """)
+
+    st.subheader("Understanding the Results")
+
+    st.markdown("""
+    - **Total Return:** The overall percentage gain or loss during the testing period.
+    - **CAGR:** Compound Annual Growth Rate. The average annual growth rate
+      that would produce the same overall return.
+    - **Ending Value:** How much the original investment would be worth at the end.
+    - **SPY Comparison:** Shows whether the selected portfolio performed better
+      or worse than the S&P 500 benchmark.
+    - **Annual Returns:** Shows how the portfolio performed in each calendar year.
+    """)
+
+    st.info(
+        "The portfolio calculation assumes an equal initial investment in each "
+        "selected stock and does not rebalance the portfolio afterward."
+    )
+
+    st.divider()
+
+    # ==========================================
+    # SECTION 4: STRATEGY COMPARISON
+    # ==========================================
+
+    st.header("4. How Strategy Comparison Works")
+
+    st.write("""
+    The Strategy Comparison tab allows users to build two different screening
+    strategies and compare their results.
+    """)
+
+    st.subheader("Building Two Strategies")
+
+    st.markdown("""
+    - **Strategy A:** Build a screening strategy using your own selected metrics
+      and thresholds.
+    - **Strategy B:** Build a second strategy independently using different
+      metrics or thresholds.
+
+    Both strategies are evaluated against the same company universe.
+    """)
+
+    st.subheader("What You Can Learn")
+
+    st.markdown("""
+    - **Pass / Fail / Incomplete:** Compare how many companies meet each strategy's rules.
+    - **Ticker Overlap:** Identify companies selected by both strategies.
+    - **Unique Companies:** See which companies are selected by only one strategy.
+    - **Top Company Selection:** Compare the highest-ranked companies from each strategy.
+    - **Historical Performance:** Compare both portfolios against SPY.
+    - **Individual Stock Performance:** Identify which selected companies contributed
+      the most or least to the portfolio's results.
+    """)
+
+    st.divider()
+
+    # ==========================================
+    # SECTION 5: LIMITATIONS
+    # ==========================================
+
+    st.header("5. Important Limitations")
+
+    st.markdown("""
+    **Historical performance does not guarantee future results.**
+
+    There are several limitations to consider when using this application:
+
+    - **Look-Ahead Bias:** The current financial metrics are used to select companies
+      before examining their historical performance. This means the backtest may
+      use information that would not have been available at the time.
+    - **Survivorship Bias:** The application uses the current S&P 500 company list.
+      Companies that were previously in the index but are no longer included may
+      be excluded from the analysis.
+    - **No Rebalancing:** The historical portfolio calculation uses equal initial
+      allocations and does not automatically rebalance the holdings.
+    - **Limited Metrics:** Financial ratios cannot capture every factor that affects
+      a company's stock price.
+    - **Market Conditions:** Interest rates, economic conditions, competition,
+      and unexpected events can all affect future performance.
+    - **Data Limitations:** Financial data and historical prices may contain missing
+      values or inaccuracies.
+
+    **The purpose of this application is to support financial analysis and strategy
+    testing. Its results should not be treated as guaranteed investment outcomes.**
+    """)
+
+    st.divider()
+
+    st.caption(
+        "S&P 500 Quantitative Value Screener | Educational and analytical tool"
+    )
+
 
 
 
