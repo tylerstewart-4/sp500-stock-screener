@@ -227,51 +227,26 @@ with screener_tab:
         )
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
 
 with backtest_tab:
 
-    st.subheader("Historical Data Test")
+    st.subheader("Strategy Backtesting")
 
-if st.button("Download Historical Prices"):
+    st.write(
+        "Test how your quantitative screening strategy would have "
+        "performed using historical market data."
+    )
 
-    if "financial_df" not in st.session_state:
+    st.info(
+        "Backtesting is currently under development. "
+        "These settings will be used for the historical simulation."
+    )
 
-        st.warning("Please retrieve financial data in the Stock Screener tab first.")
-
-    else:
-
-        tickers = st.session_state["financial_df"]["Ticker"].dropna().tolist()
-
-        with st.spinner("Downloading historical price data..."):
-
-            historical_prices = get_historical_prices(
-                tickers,
-                years=testing_period
-            )
-
-            if historical_prices.empty:
-
-                st.error("No historical price data was returned.")
-
-            else:
-
-                st.session_state["historical_prices"] = historical_prices
-
-                st.success("Historical prices downloaded successfully!")
-
-                st.write("Historical Price Data")
-
-                st.dataframe(
-                    historical_prices,
-                    use_container_width=True
-                )
-
-                st.write("Number of trading days:", len(historical_prices))
-                st.write("Stocks retrieved:", len(historical_prices.columns))
-
+    # Portfolio Settings
     st.subheader("Portfolio Settings")
 
     portfolio_size = st.selectbox(
@@ -293,14 +268,73 @@ if st.button("Download Historical Prices"):
         format_func=lambda x: f"{x} years"
     )
 
+    # Benchmark
     st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
 
+    # Historical Data Test
+    st.subheader("Historical Data Test")
+
+    if st.button("Download Historical Prices"):
+
+        if "financial_df" not in st.session_state:
+
+            st.warning(
+                "Please retrieve financial data in the Stock Screener tab first."
+            )
+
+        else:
+
+            tickers = (
+                st.session_state["financial_df"]["Ticker"]
+                .dropna()
+                .tolist()
+            )
+
+            with st.spinner("Downloading historical price data..."):
+
+                historical_prices = get_historical_prices(
+                    tickers,
+                    years=testing_period
+                )
+
+                if historical_prices.empty:
+
+                    st.error("No historical price data was returned.")
+
+                else:
+
+                    st.session_state["historical_prices"] = historical_prices
+
+                    st.success("Historical prices downloaded successfully!")
+
+    # Display downloaded data
+    if "historical_prices" in st.session_state:
+
+        st.subheader("Historical Price Data")
+
+        st.dataframe(
+            st.session_state["historical_prices"],
+            use_container_width=True
+        )
+
+        st.write(
+            "Number of trading days:",
+            len(st.session_state["historical_prices"])
+        )
+
+        st.write(
+            "Stocks retrieved:",
+            len(st.session_state["historical_prices"].columns)
+        )
+
+    # Backtesting Results
     st.subheader("Backtesting Results")
 
     st.write(
         "Portfolio returns, benchmark comparisons, and performance "
         "charts will appear here once the backtesting engine is built."
     )
+
 
