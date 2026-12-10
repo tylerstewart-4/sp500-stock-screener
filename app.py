@@ -1746,6 +1746,11 @@ st.header("AAPL Historical Financial Data Test")
 
 try:
     test_data = yahoo_finance.get_historical_company_data("AAPL")
+    st.write("Column names:")
+st.write(list(test_data.columns))
+
+st.write("Missing values by column:")
+st.write(test_data.isna().sum())
 
     if test_data.empty:
         st.warning("No historical financial data was returned.")
