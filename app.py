@@ -1740,17 +1740,27 @@ with guide_tab:
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
 
-# TEMPORARY HISTORICAL DATA TEST
+# TEMPORARY AAPL HISTORICAL DATA TEST
 
-st.header("Historical Financial Data Test")
+st.header("AAPL Historical Financial Data Test")
 
-test_data = yahoo_finance.get_historical_company_data("AAPL")
+try:
+    test_data = yahoo_finance.get_historical_company_data("AAPL")
 
-st.dataframe(
-    test_data,
-    use_container_width=True
-)
+    if test_data.empty:
+        st.warning("No historical financial data was returned.")
+    else:
+        st.success("Historical data retrieved successfully!")
 
+        st.write("Number of reporting periods:", len(test_data))
+
+        st.dataframe(
+            test_data,
+            width="stretch"
+        )
+
+except Exception as error:
+    st.error(f"Historical data test failed: {error}")
 
 
 
