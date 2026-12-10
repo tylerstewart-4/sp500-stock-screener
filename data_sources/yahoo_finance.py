@@ -308,11 +308,10 @@ def get_historical_company_data(ticker_symbol):
 
             # Income statement
             revenue = get_value(
-                income_statement,
-                ["Total Revenue"],
-                period_date
+            income_statement,
+            ["Total Revenue", "Operating Revenue"],
+            period_date
             )
-
             ebit = get_value(
                 income_statement,
                 ["EBIT", "Operating Income"],
