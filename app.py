@@ -1744,7 +1744,7 @@ with guide_tab:
 
 st.header("Historical Financial Data Test")
 
-test_data = get_historical_company_data("AAPL")
+test_data = yahoo_finance.get_historical_company_data("AAPL")
 
 st.dataframe(
     test_data,
