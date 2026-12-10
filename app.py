@@ -1741,36 +1741,29 @@ with guide_tab:
     )
 
 
-# TEMPORARY AAPL HISTORICAL DATA TEST
 
-st.header("AAPL Historical Financial Data Test")
+# TEMPORARY AAPL STATEMENT LABEL TEST
+
+st.header("AAPL Financial Statement Test")
 
 try:
-    test_data = yahoo_finance.get_historical_company_data("AAPL")
+    stock = yahoo_finance.yf.Ticker("AAPL")
 
-    if test_data.empty:
-        st.warning("No historical financial data was returned.")
+    st.subheader("Income Statement Row Names")
+    st.write(list(stock.income_stmt.index))
 
-    else:
-        st.success("Historical data retrieved successfully!")
+    st.subheader("Income Statement Reporting Dates")
+    st.write(list(stock.income_stmt.columns))
 
-        st.subheader("Historical Financial Data")
-        st.dataframe(test_data, width="stretch")
-
-        st.subheader("Missing Values by Column")
-        missing_values = test_data.isna().sum()
-
-        st.dataframe(
-            missing_values.rename("Missing Values").to_frame(),
-            width="stretch"
-        )
-
-        st.write("Number of reporting periods:", len(test_data))
+    st.subheader("Revenue Rows")
+    revenue_rows = [
+        row for row in stock.income_stmt.index
+        if "revenue" in str(row).lower()
+    ]
+    st.write(revenue_rows)
 
 except Exception as error:
-    st.error(f"Historical data test failed: {error}")
-
-
+    st.error(f"Test failed: {error}")
 
 
 
