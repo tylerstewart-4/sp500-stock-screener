@@ -528,6 +528,221 @@ with backtest_tab:
                 historical_data,
                 use_container_width=True
             )
+    
+    # ==========================================
+    # HISTORICAL STRATEGY SCREENING
+    # ==========================================
+
+    st.divider()
+
+    st.subheader("Historical Strategy Screening")
+
+    if "historical_metrics" in st.session_state:
+
+        historical_metrics_df = st.session_state["historical_metrics"]
+
+        if not thresholds:
+
+            st.warning(
+                "Please select at least one metric in the Stock Screener."
+            )
+
+        else:
+
+            # Create annual historical screening dates
+            fiscal_dates = pd.to_datetime(
+                historical_metrics_df["Fiscal Period End"]
+            )
+
+            first_year = int(fiscal_dates.dt.year.min())
+            current_date = pd.Timestamp.today().normalize()
+
+            rebalance_years = range(
+                first_year + 1,
+                current_date.year + 1
+            )
+
+            historical_rebalance_dates = [
+                (
+                    pd.Timestamp(year, 12, 31)
+                    if year < current_date.year
+                    else current_date
+                )
+                for year in rebalance_years
+            ]
+
+            if historical_rebalance_dates:
+
+                selected_rebalance_date = st.selectbox(
+                    "Historical screening date",
+                    historical_rebalance_dates,
+                    format_func=lambda date: date.strftime("%B %d, %Y")
+                )
+
+                st.caption(
+                    "Financial statements are assumed to become available "
+                    "90 days after their fiscal period end."
+                )
+
+                if st.button("Run Historical Screening"):
+
+                    historical_companies = []
+
+                    for ticker, company_history in (
+                        historical_metrics_df.groupby("Ticker")
+                    ):
+
+                        company_history = company_history.copy()
+
+                        company_history["Fiscal Period End"] = pd.to_datetime(
+                            company_history["Fiscal Period End"]
+                        )
+
+                        # Estimate when financial statements became available
+                        company_history["Available Date"] = (
+                            company_history["Fiscal Period End"]
+                            + pd.Timedelta(days=90)
+                        )
+
+                        # Only use information available by the screening date
+                        available_data = company_history[
+                            company_history["Available Date"]
+                            <= selected_rebalance_date
+                        ]
+
+                        if not available_data.empty:
+
+                            latest_record = (
+                                available_data
+                                .sort_values("Fiscal Period End")
+                                .iloc[-1]
+                            )
+
+                            historical_companies.append(
+                                latest_record.drop(
+                                    ["Fiscal Period End", "Available Date"],
+                                    errors="ignore"
+                                ).to_dict()
+                            )
+
+                    if not historical_companies:
+
+                        st.warning(
+                            "No historical financial data was available "
+                            "for this screening date."
+                        )
+
+                    else:
+
+                        # Apply the existing screening strategy
+                        historical_screening_results = screen_companies(
+                            historical_companies,
+                            thresholds,
+                            rule=(
+                                "all"
+                                if rule_choice == "Pass All"
+                                else "minimum"
+                            ),
+                            minimum_passes=minimum_passes
+                        )
+
+                        st.session_state[
+                            "historical_screening_results"
+                        ] = historical_screening_results
+
+                        # Only companies that passed are eligible
+                        passing_companies = (
+                            historical_screening_results[
+                                historical_screening_results[
+                                    "Strategy Result"
+                                ] == "PASS"
+                            ].copy()
+                        )
+
+                        if not passing_companies.empty:
+
+                            ranked_historical_results = select_top_companies(
+                                passing_companies,
+                                top_percent=10
+                            )
+
+                            st.session_state[
+                                "historical_ranked_results"
+                            ] = ranked_historical_results
+
+                            st.session_state[
+                                "historical_selected_companies"
+                            ] = ranked_historical_results[
+                                ranked_historical_results["Selected"]
+                            ]
+
+                        else:
+
+                            st.session_state.pop(
+                                "historical_ranked_results", None
+                            )
+
+                            st.session_state.pop(
+                                "historical_selected_companies", None
+                            )
+
+                # Display historical screening results
+                if "historical_screening_results" in st.session_state:
+
+                    st.subheader("Historical Screening Results")
+
+                    historical_results = st.session_state[
+                        "historical_screening_results"
+                    ]
+
+                    st.write(
+                        f"Companies evaluated: {len(historical_results)}"
+                    )
+
+                    st.write(
+                        "Companies passing strategy:",
+                        len(
+                            historical_results[
+                                historical_results["Strategy Result"]
+                                == "PASS"
+                            ]
+                        )
+                    )
+
+                    st.dataframe(
+                        historical_results,
+                        use_container_width=True
+                    )
+
+                # Display selected top 10%
+                if "historical_selected_companies" in st.session_state:
+
+                    st.subheader("Selected Historical Companies")
+
+                    selected_historical = st.session_state[
+                        "historical_selected_companies"
+                    ]
+
+                    st.success(
+                        f"{len(selected_historical)} companies selected "
+                        f"for the historical portfolio."
+                    )
+
+                    st.dataframe(
+                        selected_historical,
+                        use_container_width=True
+                    )
+
+                elif (
+                    "historical_screening_results" in st.session_state
+                    and st.session_state[
+                        "historical_screening_results"
+                    ]["Strategy Result"].eq("PASS").sum() == 0
+                ):
+
+                    st.warning(
+                        "No companies passed the selected screening strategy."
+                    )
 
     # ==========================================
     # EXISTING PORTFOLIO STRATEGY SELECTION
