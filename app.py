@@ -26,12 +26,19 @@ st.set_page_config(
 st.title("📈 S&P 500 Quantitative Value Screener")
 
 # Load S&P 500 companies
-sp500 = pd.read_csv("data/sp500_tickers.csv")
-
 all_sp500 = pd.read_csv("data/sp500_tickers.csv")
 
-# Keep the regular Stock Screener limited to 25 companies
-sp500 = all_sp500.head(25)
+# Choose how many companies to analyze
+company_limit = st.slider(
+    "Number of companies to analyze",
+    min_value=25,
+    max_value=500,
+    value=25,
+    step=25
+)
+
+# Apply the same limit to the Stock Screener and Backtesting
+sp500 = all_sp500.head(company_limit)
 
 screener_tab, backtest_tab, comparison_tab, guide_tab = st.tabs(
     [
