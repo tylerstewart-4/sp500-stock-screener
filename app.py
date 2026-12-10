@@ -1982,39 +1982,5 @@ with guide_tab:
 
 
 
-# TEMPORARY AAPL HISTORICAL DATA TEST
 
-st.header("AAPL Historical Financial Data Test")
-
-try:
-    test_data = yahoo_finance.get_historical_company_data("AAPL")
-
-    if test_data.empty:
-        st.warning("No historical financial data was returned.")
-    else:
-        st.success("Historical data retrieved successfully!")
-
-        st.subheader("Historical Financial Data")
-        st.dataframe(test_data, width="stretch")
-
-        st.subheader("Missing Values by Column")
-        missing_values = test_data.isna().sum()
-
-        st.dataframe(
-            missing_values.rename("Missing Values").to_frame(),
-            width="stretch"
-        )
-
-        st.write("Number of reporting periods:", len(test_data))
-
-except Exception as error:
-    st.error(f"Historical data test failed: {error}")
-st.subheader("Reporting Periods With Missing Data")
-
-missing_rows = test_data[test_data.isna().any(axis=1)]
-
-st.dataframe(
-    missing_rows,
-    width="stretch"
-)
 
