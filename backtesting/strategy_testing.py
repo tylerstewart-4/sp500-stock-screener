@@ -1,6 +1,7 @@
 
 import pandas as pd
 import math
+from screening.strategy_builder import screen_companies
 
 
 def select_top_companies(screening_results, top_percent=10):
