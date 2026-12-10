@@ -400,5 +400,112 @@ def calculate_individual_stock_performance(
         by="Return (%)",
         ascending=False
     ).reset_index(drop=True)
+    
+from screening.strategy_builder import screen_companies
+
+
+def build_annual_strategy_selections(
+    historical_metrics,
+    thresholds,
+    rule="all",
+    minimum_passes=None,
+    start_year=2023,
+    top_percent=10
+):
+    """
+    Build annual stock selections using only financial information
+    assumed to have been available by each December screening date.
+    """
+
+    if historical_metrics.empty:
+        raise ValueError("Historical financial metrics are empty.")
+
+    if not thresholds:
+        raise ValueError("No screening metrics were selected.")
+
+    data = historical_metrics.copy()
+
+    data["Fiscal Period End"] = pd.to_datetime(
+        data["Fiscal Period End"]
+    )
+
+    data["Available Date"] = (
+        data["Fiscal Period End"] + pd.Timedelta(days=90)
+    )
+
+    current_date = pd.Timestamp.today().normalize()
+
+    annual_selections = []
+    annual_screening_results = {}
+
+    for year in range(start_year, current_date.year + 1):
+
+        screening_date = (
+            current_date
+            if year == current_date.year
+            else pd.Timestamp(year, 12, 31)
+        )
+
+        historical_companies = []
+
+        for ticker, company_history in data.groupby("Ticker"):
+
+            available_data = company_history[
+                company_history["Available Date"] <= screening_date
+            ]
+
+            if available_data.empty:
+                continue
+
+            latest_record = (
+                available_data
+                .sort_values("Fiscal Period End")
+                .iloc[-1]
+            )
+
+            historical_companies.append(
+                latest_record.drop(
+                    ["Fiscal Period End", "Available Date"],
+                    errors="ignore"
+                ).to_dict()
+            )
+
+        if not historical_companies:
+            continue
+
+        screening_results = screen_companies(
+            historical_companies,
+            thresholds,
+            rule=rule,
+            minimum_passes=minimum_passes
+        )
+
+        ranked_results = rank_strategy_companies(
+            screening_results,
+            thresholds,
+            top_percent=top_percent
+        )
+
+        selected = ranked_results[
+            ranked_results["Selected"]
+        ]
+
+        selected_tickers = (
+            selected["Ticker"].dropna().tolist()
+        )
+
+        annual_screening_results[screening_date] = {
+            "screening": screening_results,
+            "ranked": ranked_results,
+            "selected": selected
+        }
+
+        if selected_tickers:
+            annual_selections.append({
+                "screening_date": screening_date,
+                "tickers": selected_tickers
+            })
+
+    return annual_selections, annual_screening_results
 
 
