@@ -28,8 +28,10 @@ st.title("📈 S&P 500 Quantitative Value Screener")
 # Load S&P 500 companies
 sp500 = pd.read_csv("data/sp500_tickers.csv")
 
-# TEMPORARY: Only test the first 5 companies
-sp500 = sp500.head(20)
+all_sp500 = pd.read_csv("data/sp500_tickers.csv")
+
+# Keep the regular Stock Screener limited to 25 companies
+sp500 = all_sp500.head(25)
 
 screener_tab, backtest_tab, comparison_tab, guide_tab = st.tabs(
     [
