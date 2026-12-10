@@ -401,6 +401,93 @@ with backtest_tab:
     st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
+    
+    # Historical Financial Data Test
+    st.divider()
+    st.subheader("Historical Financial Data")
+
+    st.write(
+        "Retrieve historical financial statements for the first "
+        "25 companies in the S&P 500."
+    )
+
+    backtest_company_limit = 25
+
+    if st.button("Retrieve Historical Financial Data"):
+
+        historical_tickers = (
+            pd.read_csv("data/sp500_tickers.csv")
+            .head(backtest_company_limit)["Ticker"]
+            .dropna()
+            .tolist()
+        )
+
+        historical_results = []
+        failed_tickers = []
+
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+
+        with st.spinner("Retrieving historical financial data..."):
+
+            for i, ticker in enumerate(historical_tickers, start=1):
+
+                status_text.write(
+                    f"Retrieving {ticker} ({i} of {len(historical_tickers)})..."
+                )
+
+                try:
+                    company_history = (
+                        yahoo_finance.get_historical_company_data(ticker)
+                    )
+
+                    if not company_history.empty:
+                        historical_results.append(company_history)
+                    else:
+                        failed_tickers.append(ticker)
+
+                except Exception:
+                    failed_tickers.append(ticker)
+
+                progress_bar.progress(i / len(historical_tickers))
+
+        if historical_results:
+
+            historical_financial_data = pd.concat(
+                historical_results,
+                ignore_index=True
+            )
+
+            st.session_state["historical_financial_data"] = (
+                historical_financial_data
+            )
+
+            st.success(
+                f"Retrieved historical data for "
+                f"{historical_financial_data['Ticker'].nunique()} companies."
+            )
+
+            st.write(
+                f"Historical reporting periods retrieved: "
+                f"{len(historical_financial_data)}"
+            )
+
+        else:
+            st.error("No historical financial data was retrieved.")
+
+        if failed_tickers:
+            st.warning(
+                f"Could not retrieve data for: {', '.join(failed_tickers)}"
+            )
+
+    if "historical_financial_data" in st.session_state:
+
+        with st.expander("View Retrieved Historical Financial Data"):
+
+            st.dataframe(
+                st.session_state["historical_financial_data"],
+                use_container_width=True
+            )
 
     # Strategy Selection
     st.subheader("Strategy Selection")
