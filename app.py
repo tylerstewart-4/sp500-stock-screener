@@ -357,6 +357,7 @@ with screener_tab:
 
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
@@ -372,11 +373,6 @@ with backtest_tab:
 
     # Portfolio Settings
     st.subheader("Portfolio Settings")
-
-    st.write(
-        "The portfolio selects the top 10% of companies "
-        "and invests equally in each selected company."
-    )
 
     testing_period = st.selectbox(
         "Historical testing period",
@@ -401,9 +397,13 @@ with backtest_tab:
     st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
-    
-    # Historical Financial Data Test
+
+    # ==========================================
+    # HISTORICAL FINANCIAL DATA
+    # ==========================================
+
     st.divider()
+
     st.subheader("Historical Financial Data")
 
     st.write(
@@ -437,12 +437,14 @@ with backtest_tab:
                 )
 
                 try:
+
                     company_history = (
                         yahoo_finance.get_historical_company_data(ticker)
                     )
 
                     if not company_history.empty:
                         historical_results.append(company_history)
+
                     else:
                         failed_tickers.append(ticker)
 
@@ -462,6 +464,9 @@ with backtest_tab:
                 historical_financial_data
             )
 
+            # Clear previous calculated metrics
+            st.session_state.pop("historical_metrics", None)
+
             st.success(
                 f"Retrieved historical data for "
                 f"{historical_financial_data['Ticker'].nunique()} companies."
@@ -473,28 +478,69 @@ with backtest_tab:
             )
 
         else:
+
             st.error("No historical financial data was retrieved.")
 
         if failed_tickers:
+
             st.warning(
                 f"Could not retrieve data for: {', '.join(failed_tickers)}"
             )
 
+    # ==========================================
+    # CALCULATE HISTORICAL VALUATION METRICS
+    # ==========================================
+
     if "historical_financial_data" in st.session_state:
 
-        with st.expander("View Retrieved Historical Financial Data"):
+        historical_data = st.session_state["historical_financial_data"]
+
+        historical_metrics = []
+
+        for _, row in historical_data.iterrows():
+
+            company_data = row.to_dict()
+
+            metrics = calculate_all_metrics(company_data)
+
+            metrics["Fiscal Period End"] = row["Fiscal Period End"]
+
+            historical_metrics.append(metrics)
+
+        historical_metrics_df = pd.DataFrame(historical_metrics)
+
+        st.session_state["historical_metrics"] = historical_metrics_df
+
+        st.success(
+            "Historical valuation metrics calculated successfully!"
+        )
+
+        with st.expander("View Historical Valuation Metrics"):
 
             st.dataframe(
-                st.session_state["historical_financial_data"],
+                historical_metrics_df,
                 use_container_width=True
             )
 
-    # Strategy Selection
+        with st.expander("View Original Historical Financial Data"):
+
+            st.dataframe(
+                historical_data,
+                use_container_width=True
+            )
+
+    # ==========================================
+    # EXISTING PORTFOLIO STRATEGY SELECTION
+    # ==========================================
+
+    st.divider()
+
     st.subheader("Strategy Selection")
 
     st.write(
-        "Run your screening strategy first, then select the top 10% "
-        "of companies to include in your portfolio."
+        "This existing portfolio test uses the companies selected "
+        "by your Stock Screener. Historical financial screening "
+        "will replace this process in a later step."
     )
 
     if st.button("Select Top 10% of Companies"):
@@ -518,7 +564,6 @@ with backtest_tab:
                 ranked_results[ranked_results["Selected"]]
             )
 
-            # Clear old results when selection changes
             st.session_state.pop("historical_prices", None)
             st.session_state.pop("daily_values", None)
             st.session_state.pop("annual_results", None)
@@ -536,8 +581,11 @@ with backtest_tab:
             use_container_width=True
         )
 
-    # Historical Data
-    st.subheader("Historical Data")
+    # ==========================================
+    # HISTORICAL STOCK PRICES
+    # ==========================================
+
+    st.subheader("Historical Stock Prices")
 
     if st.button("Download Historical Prices"):
 
@@ -574,14 +622,18 @@ with backtest_tab:
 
                     st.session_state["historical_prices"] = historical_prices
 
-                    # Clear old performance results
                     st.session_state.pop("daily_values", None)
                     st.session_state.pop("annual_results", None)
                     st.session_state.pop("individual_results", None)
 
-                    st.success("Historical prices downloaded successfully!")
+                    st.success(
+                        "Historical prices downloaded successfully!"
+                    )
 
-    # Portfolio Performance Calculation
+    # ==========================================
+    # PORTFOLIO PERFORMANCE
+    # ==========================================
+
     st.subheader("Portfolio Performance")
 
     if st.button("Calculate Portfolio Performance"):
@@ -626,15 +678,19 @@ with backtest_tab:
 
             except Exception as e:
 
-                st.error(f"Error calculating portfolio performance: {e}")
+                st.error(
+                    f"Error calculating portfolio performance: {e}"
+                )
 
-    # Display Performance Results
+    # ==========================================
+    # DISPLAY PERFORMANCE RESULTS
+    # ==========================================
+
     if "daily_values" in st.session_state:
 
         daily_values = st.session_state["daily_values"]
         annual_results = st.session_state["annual_results"]
 
-        # Final portfolio values
         portfolio_ending_value = daily_values[
             "Portfolio Value ($)"
         ].iloc[-1]
@@ -656,7 +712,6 @@ with backtest_tab:
 
         outperformance = portfolio_return - spy_return
 
-        # Summary
         st.subheader("Overall Performance")
 
         col1, col2 = st.columns(2)
@@ -709,11 +764,6 @@ with backtest_tab:
         # Individual Stock Performance
         st.subheader("Individual Company Performance")
 
-        st.write(
-            "See how each selected company performed "
-            "during the testing period."
-        )
-
         if "individual_results" in st.session_state:
 
             st.dataframe(
@@ -737,7 +787,7 @@ with backtest_tab:
             "historical data start date."
         )
 
-    # Raw Historical Data
+    # Raw Historical Prices
     if "historical_prices" in st.session_state:
 
         with st.expander("View Raw Historical Stock Prices"):
