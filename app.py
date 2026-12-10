@@ -1770,5 +1770,12 @@ try:
 
 except Exception as error:
     st.error(f"Historical data test failed: {error}")
+st.subheader("Reporting Periods With Missing Data")
 
+missing_rows = test_data[test_data.isna().any(axis=1)]
+
+st.dataframe(
+    missing_rows,
+    width="stretch"
+)
 
