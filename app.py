@@ -358,27 +358,18 @@ with screener_tab:
 
 
 
+
 # ==========================================
 # BACKTESTING TAB
 # ==========================================
 
 with backtest_tab:
 
-    st.subheader("Strategy Backtesting")
+    st.subheader("Annual Strategy Backtesting")
 
     st.write(
-        "Measure how your quantitative screening strategy "
-        "performed against the S&P 500 benchmark."
-    )
-
-    # Portfolio Settings
-    st.subheader("Portfolio Settings")
-
-    testing_period = st.selectbox(
-        "Historical testing period",
-        [1, 3, 5, 10],
-        index=2,
-        format_func=lambda x: f"{x} years"
+        "Test how your historical screening strategy would have "
+        "performed using annual stock selections and rebalancing."
     )
 
     starting_investment = st.number_input(
@@ -386,24 +377,22 @@ with backtest_tab:
         min_value=1000,
         max_value=1000000,
         value=10000,
-        step=1000
+        step=1000,
+        key="annual_backtest_investment"
     )
 
     st.caption(
-        "Both your strategy and SPY will start with the same investment."
+        "The strategy and SPY start with the same investment. "
+        "The portfolio is rebalanced annually."
     )
-
-    # Benchmark
-    st.subheader("Benchmark")
 
     st.write("S&P 500 Benchmark: SPY")
 
     # ==========================================
-    # HISTORICAL FINANCIAL DATA
+    # RETRIEVE HISTORICAL FINANCIAL DATA
     # ==========================================
 
     st.divider()
-
     st.subheader("Historical Financial Data")
 
     st.write(
@@ -437,14 +426,12 @@ with backtest_tab:
                 )
 
                 try:
-
                     company_history = (
                         yahoo_finance.get_historical_company_data(ticker)
                     )
 
                     if not company_history.empty:
                         historical_results.append(company_history)
-
                     else:
                         failed_tickers.append(ticker)
 
@@ -464,8 +451,10 @@ with backtest_tab:
                 historical_financial_data
             )
 
-            # Clear previous calculated metrics
             st.session_state.pop("historical_metrics", None)
+            st.session_state.pop("annual_backtest_daily", None)
+            st.session_state.pop("annual_backtest_results", None)
+            st.session_state.pop("annual_backtest_selections", None)
 
             st.success(
                 f"Retrieved historical data for "
@@ -473,16 +462,14 @@ with backtest_tab:
             )
 
             st.write(
-                f"Historical reporting periods retrieved: "
+                f"Historical reporting periods: "
                 f"{len(historical_financial_data)}"
             )
 
         else:
-
             st.error("No historical financial data was retrieved.")
 
         if failed_tickers:
-
             st.warning(
                 f"Could not retrieve data for: {', '.join(failed_tickers)}"
             )
@@ -495,454 +482,204 @@ with backtest_tab:
 
         historical_data = st.session_state["historical_financial_data"]
 
-        historical_metrics = []
+        if "historical_metrics" not in st.session_state:
 
-        for _, row in historical_data.iterrows():
+            historical_metrics = []
 
-            company_data = row.to_dict()
+            for _, row in historical_data.iterrows():
 
-            metrics = calculate_all_metrics(company_data)
+                metrics = calculate_all_metrics(row.to_dict())
+                metrics["Fiscal Period End"] = row["Fiscal Period End"]
 
-            metrics["Fiscal Period End"] = row["Fiscal Period End"]
+                historical_metrics.append(metrics)
 
-            historical_metrics.append(metrics)
+            st.session_state["historical_metrics"] = pd.DataFrame(
+                historical_metrics
+            )
 
-        historical_metrics_df = pd.DataFrame(historical_metrics)
-
-        st.session_state["historical_metrics"] = historical_metrics_df
+        historical_metrics_df = st.session_state["historical_metrics"]
 
         st.success(
-            "Historical valuation metrics calculated successfully!"
+            f"Historical valuation metrics available for "
+            f"{historical_metrics_df['Ticker'].nunique()} companies."
         )
 
         with st.expander("View Historical Valuation Metrics"):
-
             st.dataframe(
                 historical_metrics_df,
                 use_container_width=True
             )
 
-        with st.expander("View Original Historical Financial Data"):
-
-            st.dataframe(
-                historical_data,
-                use_container_width=True
-            )
-    
     # ==========================================
-    # HISTORICAL STRATEGY SCREENING
+    # ANNUAL HISTORICAL BACKTEST
     # ==========================================
 
     st.divider()
-
-    st.subheader("Historical Strategy Screening")
-
-    if "historical_metrics" in st.session_state:
-
-        historical_metrics_df = st.session_state["historical_metrics"]
-
-        if not thresholds:
-
-            st.warning(
-                "Please select at least one metric in the Stock Screener."
-            )
-
-        else:
-
-            # Create annual historical screening dates
-            fiscal_dates = pd.to_datetime(
-                historical_metrics_df["Fiscal Period End"]
-            )
-
-            first_year = int(fiscal_dates.dt.year.min())
-            current_date = pd.Timestamp.today().normalize()
-
-            rebalance_years = range(
-                first_year + 1,
-                current_date.year + 1
-            )
-
-            historical_rebalance_dates = [
-                (
-                    pd.Timestamp(year, 12, 31)
-                    if year < current_date.year
-                    else current_date
-                )
-                for year in rebalance_years
-            ]
-
-            if historical_rebalance_dates:
-
-                selected_rebalance_date = st.selectbox(
-                    "Historical screening date",
-                    historical_rebalance_dates,
-                    format_func=lambda date: date.strftime("%B %d, %Y")
-                )
-
-                st.caption(
-                    "Financial statements are assumed to become available "
-                    "90 days after their fiscal period end."
-                )
-
-                if st.button("Run Historical Screening"):
-
-                    historical_companies = []
-
-                    for ticker, company_history in (
-                        historical_metrics_df.groupby("Ticker")
-                    ):
-
-                        company_history = company_history.copy()
-
-                        company_history["Fiscal Period End"] = pd.to_datetime(
-                            company_history["Fiscal Period End"]
-                        )
-
-                        # Estimate when financial statements became available
-                        company_history["Available Date"] = (
-                            company_history["Fiscal Period End"]
-                            + pd.Timedelta(days=90)
-                        )
-
-                        # Only use information available by the screening date
-                        available_data = company_history[
-                            company_history["Available Date"]
-                            <= selected_rebalance_date
-                        ]
-
-                        if not available_data.empty:
-
-                            latest_record = (
-                                available_data
-                                .sort_values("Fiscal Period End")
-                                .iloc[-1]
-                            )
-
-                            historical_companies.append(
-                                latest_record.drop(
-                                    ["Fiscal Period End", "Available Date"],
-                                    errors="ignore"
-                                ).to_dict()
-                            )
-
-                    if not historical_companies:
-
-                        st.warning(
-                            "No historical financial data was available "
-                            "for this screening date."
-                        )
-
-                    else:
-
-                        # Apply the existing screening strategy
-                        historical_screening_results = screen_companies(
-                            historical_companies,
-                            thresholds,
-                            rule=(
-                                "all"
-                                if rule_choice == "Pass All"
-                                else "minimum"
-                            ),
-                            minimum_passes=minimum_passes
-                        )
-
-                        st.session_state[
-                            "historical_screening_results"
-                        ] = historical_screening_results
-
-                        # Only companies that passed are eligible
-                        passing_companies = (
-                            historical_screening_results[
-                                historical_screening_results[
-                                    "Strategy Result"
-                                ] == "PASS"
-                            ].copy()
-                        )
-
-                        if not passing_companies.empty:
-
-                            ranked_historical_results = select_top_companies(
-                                passing_companies,
-                                top_percent=10
-                            )
-
-                            st.session_state[
-                                "historical_ranked_results"
-                            ] = ranked_historical_results
-
-                            st.session_state[
-                                "historical_selected_companies"
-                            ] = ranked_historical_results[
-                                ranked_historical_results["Selected"]
-                            ]
-
-                        else:
-
-                            st.session_state.pop(
-                                "historical_ranked_results", None
-                            )
-
-                            st.session_state.pop(
-                                "historical_selected_companies", None
-                            )
-
-                # Display historical screening results
-                if "historical_screening_results" in st.session_state:
-
-                    st.subheader("Historical Screening Results")
-
-                    historical_results = st.session_state[
-                        "historical_screening_results"
-                    ]
-
-                    st.write(
-                        f"Companies evaluated: {len(historical_results)}"
-                    )
-
-                    st.write(
-                        "Companies passing strategy:",
-                        len(
-                            historical_results[
-                                historical_results["Strategy Result"]
-                                == "PASS"
-                            ]
-                        )
-                    )
-
-                    st.dataframe(
-                        historical_results,
-                        use_container_width=True
-                    )
-
-                # Display selected top 10%
-                if "historical_selected_companies" in st.session_state:
-
-                    st.subheader("Selected Historical Companies")
-
-                    selected_historical = st.session_state[
-                        "historical_selected_companies"
-                    ]
-
-                    st.success(
-                        f"{len(selected_historical)} companies selected "
-                        f"for the historical portfolio."
-                    )
-
-                    st.dataframe(
-                        selected_historical,
-                        use_container_width=True
-                    )
-
-                elif (
-                    "historical_screening_results" in st.session_state
-                    and st.session_state[
-                        "historical_screening_results"
-                    ]["Strategy Result"].eq("PASS").sum() == 0
-                ):
-
-                    st.warning(
-                        "No companies passed the selected screening strategy."
-                    )
-
-    # ==========================================
-    # EXISTING PORTFOLIO STRATEGY SELECTION
-    # ==========================================
-
-    st.divider()
-
-    st.subheader("Strategy Selection")
+    st.subheader("Annual Historical Backtest")
 
     st.write(
-        "This existing portfolio test uses the companies selected "
-        "by your Stock Screener. Historical financial screening "
-        "will replace this process in a later step."
+        "The strategy screens companies at the end of each year, "
+        "selects the top 10%, and rebalances the portfolio annually."
     )
 
-    if st.button("Select Top 10% of Companies"):
+    st.caption(
+        "The backtest begins with the December 2023 screening. "
+        "Financial statements are assumed to become available "
+        "90 days after their fiscal period end."
+    )
 
-        if "screening_results" not in st.session_state:
+    if "historical_metrics" not in st.session_state:
 
-            st.warning(
-                "Please run a screening strategy in the Stock Screener tab first."
-            )
-
-        else:
-
-            ranked_results = select_top_companies(
-                st.session_state["screening_results"],
-                top_percent=10
-            )
-
-            st.session_state["ranked_results"] = ranked_results
-
-            st.session_state["selected_companies"] = (
-                ranked_results[ranked_results["Selected"]]
-            )
-
-            st.session_state.pop("historical_prices", None)
-            st.session_state.pop("daily_values", None)
-            st.session_state.pop("annual_results", None)
-            st.session_state.pop("individual_results", None)
-
-    # Display selected companies
-    if "selected_companies" in st.session_state:
-
-        st.success(
-            f"{len(st.session_state['selected_companies'])} companies selected."
+        st.warning(
+            "Retrieve historical financial data above before running "
+            "the annual backtest."
         )
 
-        st.dataframe(
-            st.session_state["selected_companies"],
-            use_container_width=True
+    elif not thresholds:
+
+        st.warning(
+            "Please select at least one metric in the Stock Screener."
         )
 
-    # ==========================================
-    # HISTORICAL STOCK PRICES
-    # ==========================================
+    else:
 
-    st.subheader("Historical Stock Prices")
-
-    if st.button("Download Historical Prices"):
-
-        if "selected_companies" not in st.session_state:
-
-            st.warning(
-                "Please select the top 10% of companies first."
-            )
-
-        elif st.session_state["selected_companies"].empty:
-
-            st.warning("No companies were selected.")
-
-        else:
-
-            tickers = (
-                st.session_state["selected_companies"]["Ticker"]
-                .dropna()
-                .tolist()
-            )
-
-            with st.spinner("Downloading historical prices..."):
-
-                historical_prices = get_historical_prices(
-                    tickers,
-                    years=testing_period
-                )
-
-                if historical_prices.empty:
-
-                    st.error("No historical price data was returned.")
-
-                else:
-
-                    st.session_state["historical_prices"] = historical_prices
-
-                    st.session_state.pop("daily_values", None)
-                    st.session_state.pop("annual_results", None)
-                    st.session_state.pop("individual_results", None)
-
-                    st.success(
-                        "Historical prices downloaded successfully!"
-                    )
-
-    # ==========================================
-    # PORTFOLIO PERFORMANCE
-    # ==========================================
-
-    st.subheader("Portfolio Performance")
-
-    if st.button("Calculate Portfolio Performance"):
-
-        if "historical_prices" not in st.session_state:
-
-            st.warning(
-                "Please download historical prices before calculating performance."
-            )
-
-        elif "selected_companies" not in st.session_state:
-
-            st.warning(
-                "Please select the top 10% of companies first."
-            )
-
-        else:
-
-            tickers = (
-                st.session_state["selected_companies"]["Ticker"]
-                .dropna()
-                .tolist()
-            )
+        if st.button("Run Annual Backtest"):
 
             try:
 
-                daily_values, annual_results = calculate_portfolio_performance(
-                    historical_prices=st.session_state["historical_prices"],
-                    selected_tickers=tickers,
-                    starting_investment=starting_investment
+                annual_selections, annual_screening_results = (
+                    build_annual_strategy_selections(
+                        historical_metrics=st.session_state["historical_metrics"],
+                        thresholds=thresholds,
+                        rule=(
+                            "all"
+                            if rule_choice == "Pass All"
+                            else "minimum"
+                        ),
+                        minimum_passes=minimum_passes,
+                        start_year=2023,
+                        top_percent=10
+                    )
                 )
 
-                individual_results = calculate_individual_stock_performance(
-                    historical_prices=st.session_state["historical_prices"],
-                    selected_tickers=tickers,
-                    starting_investment=starting_investment
-                )
+                if not annual_selections:
 
-                st.session_state["daily_values"] = daily_values
-                st.session_state["annual_results"] = annual_results
-                st.session_state["individual_results"] = individual_results
+                    st.error(
+                        "No annual stock selections could be created. "
+                        "Check the available historical financial data."
+                    )
+
+                else:
+
+                    all_tickers = list(dict.fromkeys(
+                        ticker
+                        for selection in annual_selections
+                        for ticker in selection["tickers"]
+                    ))
+
+                    with st.spinner("Downloading historical stock prices..."):
+
+                        historical_prices = get_historical_prices(
+                            all_tickers,
+                            start_date="2024-01-01"
+                        )
+
+                    if historical_prices.empty:
+
+                        st.error("No historical stock prices were returned.")
+
+                    else:
+
+                        daily_values, annual_results = (
+                            calculate_annual_rebalanced_performance(
+                                historical_prices=historical_prices,
+                                annual_selections=annual_selections,
+                                starting_investment=starting_investment
+                            )
+                        )
+
+                        st.session_state["annual_backtest_daily"] = daily_values
+                        st.session_state["annual_backtest_results"] = annual_results
+                        st.session_state["annual_backtest_selections"] = annual_selections
+                        st.session_state["annual_backtest_screening"] = annual_screening_results
+
+                        st.success("Annual backtest completed successfully!")
 
             except Exception as e:
 
-                st.error(
-                    f"Error calculating portfolio performance: {e}"
+                st.error(f"Annual backtest failed: {e}")
+
+    # ==========================================
+    # DISPLAY ANNUAL STOCK SELECTIONS
+    # ==========================================
+
+    if "annual_backtest_selections" in st.session_state:
+
+        st.subheader("Annual Stock Selections")
+
+        for selection in st.session_state["annual_backtest_selections"]:
+
+            screening_date = selection["screening_date"]
+
+            with st.expander(
+                f"December {screening_date.year} Selection"
+            ):
+
+                st.write(
+                    f"Stocks selected: {len(selection['tickers'])}"
                 )
 
+                st.write(selection["tickers"])
+
+                screening_data = st.session_state[
+                    "annual_backtest_screening"
+                ].get(screening_date)
+
+                if screening_data is not None:
+
+                    st.dataframe(
+                        screening_data["selected"],
+                        use_container_width=True
+                    )
+
     # ==========================================
-    # DISPLAY PERFORMANCE RESULTS
+    # DISPLAY BACKTEST PERFORMANCE
     # ==========================================
 
-    if "daily_values" in st.session_state:
+    if "annual_backtest_daily" in st.session_state:
 
-        daily_values = st.session_state["daily_values"]
-        annual_results = st.session_state["annual_results"]
+        daily_values = st.session_state["annual_backtest_daily"]
+        annual_results = st.session_state["annual_backtest_results"]
 
-        portfolio_ending_value = daily_values[
+        portfolio_ending = daily_values[
             "Portfolio Value ($)"
         ].iloc[-1]
 
-        spy_ending_value = daily_values[
+        spy_ending = daily_values[
             "SPY Value ($)"
         ].iloc[-1]
 
-        portfolio_profit = portfolio_ending_value - starting_investment
-        spy_profit = spy_ending_value - starting_investment
-
         portfolio_return = (
-            portfolio_ending_value / starting_investment - 1
+            portfolio_ending / starting_investment - 1
         ) * 100
 
         spy_return = (
-            spy_ending_value / starting_investment - 1
+            spy_ending / starting_investment - 1
         ) * 100
 
-        outperformance = portfolio_return - spy_return
-
+        st.divider()
         st.subheader("Overall Performance")
 
         col1, col2 = st.columns(2)
 
         with col1:
 
-            st.markdown("**Your Top 10% Portfolio**")
+            st.markdown("**Annual Strategy Portfolio**")
 
             st.metric(
                 "Ending Value",
-                f"${portfolio_ending_value:,.2f}",
+                f"${portfolio_ending:,.2f}",
                 f"{portfolio_return:+.2f}%"
-            )
-
-            st.write(
-                f"Total Profit: ${portfolio_profit:,.2f}"
             )
 
         with col2:
@@ -951,24 +688,17 @@ with backtest_tab:
 
             st.metric(
                 "Ending Value",
-                f"${spy_ending_value:,.2f}",
+                f"${spy_ending:,.2f}",
                 f"{spy_return:+.2f}%"
             )
 
-            st.write(
-                f"Total Profit: ${spy_profit:,.2f}"
-            )
-
-        st.divider()
-
         st.metric(
             "Strategy Outperformance",
-            f"{outperformance:+.2f} percentage points",
-            f"${portfolio_ending_value - spy_ending_value:+,.2f} difference"
+            f"{portfolio_return - spy_return:+.2f} percentage points",
+            f"${portfolio_ending - spy_ending:+,.2f} difference"
         )
 
-        # Growth Chart
-        st.subheader("Portfolio Growth Over Time")
+        st.subheader("Portfolio Growth")
 
         st.line_chart(
             daily_values,
@@ -976,18 +706,6 @@ with backtest_tab:
             use_container_width=True
         )
 
-        # Individual Stock Performance
-        st.subheader("Individual Company Performance")
-
-        if "individual_results" in st.session_state:
-
-            st.dataframe(
-                st.session_state["individual_results"].round(2),
-                use_container_width=True,
-                hide_index=True
-            )
-
-        # Annual Results
         st.subheader("Annual Performance Comparison")
 
         st.dataframe(
@@ -997,20 +715,11 @@ with backtest_tab:
         )
 
         st.caption(
-            "Annual returns are based on calendar-year ending values. "
-            "The first year may be a partial year depending on the "
-            "historical data start date."
+            "The portfolio is rebalanced on the first trading day "
+            "after each annual screening date. The latest year's "
+            "selection may not yet have a subsequent trading day."
         )
 
-    # Raw Historical Prices
-    if "historical_prices" in st.session_state:
-
-        with st.expander("View Raw Historical Stock Prices"):
-
-            st.dataframe(
-                st.session_state["historical_prices"],
-                use_container_width=True
-            )
 
 # ==========================================
 # STRATEGY COMPARISON TAB
@@ -1503,182 +1212,346 @@ with comparison_tab:
 
             with st.expander("Stocks Unique to Strategy B"):
                 st.write(unique_top_b)
-                        # ==========================================
-            # HISTORICAL PERFORMANCE COMPARISON
+
+            # ==========================================
+            # ANNUAL HISTORICAL PERFORMANCE COMPARISON
             # ==========================================
 
             st.divider()
 
-            st.header("Historical Performance Comparison")
+            st.header("Annual Historical Performance Comparison")
 
             st.write(
-                "Test both strategies against SPY using the same "
-                "historical period and starting investment."
+                "Compare Strategy A and Strategy B using historical "
+                "financial information and annual portfolio rebalancing."
             )
 
-            backtest_col1, backtest_col2 = st.columns(2)
+            comparison_investment = st.number_input(
+                "Starting Investment ($)",
+                min_value=1000,
+                max_value=1000000,
+                value=10000,
+                step=1000,
+                key="annual_comparison_investment"
+            )
 
-            with backtest_col1:
+            st.caption(
+                "Both strategies begin with the December 2023 screening. "
+                "Each portfolio selects its own top 10% and rebalances annually."
+            )
 
-                testing_period = st.selectbox(
-                    "Historical Testing Period",
-                    [1, 3, 5, 10],
-                    index=2,
-                    format_func=lambda x: f"{x} Years",
-                    key="comparison_testing_period"
+            if "historical_metrics" not in st.session_state:
+
+                st.warning(
+                    "Please retrieve historical financial data in the "
+                    "Backtesting tab before running this comparison."
                 )
 
-            with backtest_col2:
+            else:
 
-                starting_investment = st.number_input(
-                    "Starting Investment ($)",
-                    min_value=1000,
-                    max_value=1000000,
-                    value=10000,
-                    step=1000,
-                    key="comparison_starting_investment"
-                )
-
-            if st.button(
-                "Run Historical Comparison",
-                key="run_historical_comparison"
-            ):
-
-                tickers_a = selected_a["Ticker"].tolist()
-                tickers_b = selected_b["Ticker"].tolist()
-
-                all_tickers = list(
-                    dict.fromkeys(tickers_a + tickers_b)
-                )
-
-                with st.spinner("Retrieving historical stock prices..."):
+                if st.button(
+                    "Run Annual Strategy Comparison",
+                    key="run_annual_strategy_comparison"
+                ):
 
                     try:
 
-                        historical_prices = get_historical_prices(
-                            all_tickers,
-                            years=testing_period
+                        historical_metrics = st.session_state[
+                            "historical_metrics"
+                        ]
+
+                        # Build Strategy A historical selections
+                        annual_selections_a, screening_history_a = (
+                            build_annual_strategy_selections(
+                                historical_metrics=historical_metrics,
+                                thresholds=thresholds_a,
+                                rule=(
+                                    "all"
+                                    if rule_a == "Pass All"
+                                    else "minimum"
+                                ),
+                                minimum_passes=minimum_a,
+                                start_year=2023,
+                                top_percent=10
+                            )
                         )
 
-                        # Use identical dates for both portfolios
-                        common_tickers = all_tickers + ["SPY"]
+                        # Build Strategy B historical selections
+                        annual_selections_b, screening_history_b = (
+                            build_annual_strategy_selections(
+                                historical_metrics=historical_metrics,
+                                thresholds=thresholds_b,
+                                rule=(
+                                    "all"
+                                    if rule_b == "Pass All"
+                                    else "minimum"
+                                ),
+                                minimum_passes=minimum_b,
+                                start_year=2023,
+                                top_percent=10
+                            )
+                        )
 
-                        common_prices = historical_prices[
-                            common_tickers
-                        ].dropna()
-
-                        if len(common_prices) < 2:
+                        if not annual_selections_a or not annual_selections_b:
 
                             st.error(
-                                "Not enough common historical data "
-                                "for all selected companies."
+                                "One or both strategies did not produce "
+                                "any annual stock selections. Check the "
+                                "screening requirements and historical data."
                             )
 
                         else:
 
-                            # Strategy A performance
-                            daily_a, annual_a = calculate_portfolio_performance(
-                                common_prices,
-                                tickers_a,
-                                starting_investment
-                            )
+                            # Combine tickers from both strategies
+                            all_comparison_tickers = list(dict.fromkeys(
+                                [
+                                    ticker
+                                    for selection in annual_selections_a
+                                    for ticker in selection["tickers"]
+                                ]
+                                +
+                                [
+                                    ticker
+                                    for selection in annual_selections_b
+                                    for ticker in selection["tickers"]
+                                ]
+                            ))
 
-                            # Strategy B performance
-                            daily_b, annual_b = calculate_portfolio_performance(
-                                common_prices,
-                                tickers_b,
-                                starting_investment
-                            )
+                            with st.spinner(
+                                "Downloading historical prices and calculating performance..."
+                            ):
 
-                            # Individual company performance
-                            individual_a = calculate_individual_stock_performance(
-                                common_prices,
-                                tickers_a,
-                                starting_investment
-                            )
+                                comparison_prices = get_historical_prices(
+                                    all_comparison_tickers,
+                                    start_date="2024-01-01"
+                                )
 
-                            individual_b = calculate_individual_stock_performance(
-                                common_prices,
-                                tickers_b,
-                                starting_investment
-                            )
+                                if comparison_prices.empty:
 
-                            # Save results
-                            st.session_state["comparison_daily_a"] = daily_a
-                            st.session_state["comparison_daily_b"] = daily_b
+                                    st.error(
+                                        "No historical price data was returned."
+                                    )
 
-                            st.session_state["comparison_annual_a"] = annual_a
-                            st.session_state["comparison_annual_b"] = annual_b
+                                else:
 
-                            st.session_state["comparison_individual_a"] = individual_a
-                            st.session_state["comparison_individual_b"] = individual_b
+                                    # Calculate Strategy A
+                                    daily_a, annual_a = (
+                                        calculate_annual_rebalanced_performance(
+                                            historical_prices=comparison_prices,
+                                            annual_selections=annual_selections_a,
+                                            starting_investment=comparison_investment
+                                        )
+                                    )
 
-                            st.session_state["comparison_historical_prices"] = common_prices
+                                    # Calculate Strategy B
+                                    daily_b, annual_b = (
+                                        calculate_annual_rebalanced_performance(
+                                            historical_prices=comparison_prices,
+                                            annual_selections=annual_selections_b,
+                                            starting_investment=comparison_investment
+                                        )
+                                    )
 
-                            st.success(
-                                "Historical performance calculations completed!"
-                            )
+                                    # Save results
+                                    st.session_state[
+                                        "comparison_annual_daily_a"
+                                    ] = daily_a
+
+                                    st.session_state[
+                                        "comparison_annual_daily_b"
+                                    ] = daily_b
+
+                                    st.session_state[
+                                        "comparison_annual_results_a"
+                                    ] = annual_a
+
+                                    st.session_state[
+                                        "comparison_annual_results_b"
+                                    ] = annual_b
+
+                                    st.session_state[
+                                        "comparison_annual_selections_a"
+                                    ] = annual_selections_a
+
+                                    st.session_state[
+                                        "comparison_annual_selections_b"
+                                    ] = annual_selections_b
+
+                                    st.session_state[
+                                        "comparison_annual_screening_a"
+                                    ] = screening_history_a
+
+                                    st.session_state[
+                                        "comparison_annual_screening_b"
+                                    ] = screening_history_b
+
+                                    st.success(
+                                        "Annual strategy comparison completed!"
+                                    )
 
                     except Exception as e:
 
                         st.error(
-                            f"Historical comparison failed: {e}"
+                            f"Annual strategy comparison failed: {e}"
                         )
 
             # ==========================================
-            # DISPLAY HISTORICAL RESULTS
+            # DISPLAY ANNUAL STOCK SELECTIONS
             # ==========================================
 
-            if "comparison_daily_a" in st.session_state:
+            if "comparison_annual_selections_a" in st.session_state:
 
-                daily_a = st.session_state["comparison_daily_a"]
-                daily_b = st.session_state["comparison_daily_b"]
+                st.divider()
+                st.subheader("Annual Stock Selections")
 
-                individual_a = st.session_state["comparison_individual_a"]
-                individual_b = st.session_state["comparison_individual_b"]
+                selection_col1, selection_col2 = st.columns(2)
 
-                # Combine portfolio values
+                with selection_col1:
+
+                    st.markdown("**Strategy A**")
+
+                    for selection in st.session_state[
+                        "comparison_annual_selections_a"
+                    ]:
+
+                        year = selection["screening_date"].year
+
+                        with st.expander(f"Strategy A - {year}"):
+
+                            st.write(
+                                f"Selected companies: "
+                                f"{len(selection['tickers'])}"
+                            )
+
+                            st.write(selection["tickers"])
+
+                            historical_result = st.session_state[
+                                "comparison_annual_screening_a"
+                            ].get(selection["screening_date"])
+
+                            if historical_result is not None:
+
+                                st.dataframe(
+                                    historical_result["selected"],
+                                    use_container_width=True
+                                )
+
+                with selection_col2:
+
+                    st.markdown("**Strategy B**")
+
+                    for selection in st.session_state[
+                        "comparison_annual_selections_b"
+                    ]:
+
+                        year = selection["screening_date"].year
+
+                        with st.expander(f"Strategy B - {year}"):
+
+                            st.write(
+                                f"Selected companies: "
+                                f"{len(selection['tickers'])}"
+                            )
+
+                            st.write(selection["tickers"])
+
+                            historical_result = st.session_state[
+                                "comparison_annual_screening_b"
+                            ].get(selection["screening_date"])
+
+                            if historical_result is not None:
+
+                                st.dataframe(
+                                    historical_result["selected"],
+                                    use_container_width=True
+                                )
+
+            # ==========================================
+            # DISPLAY ANNUAL PERFORMANCE
+            # ==========================================
+
+            if "comparison_annual_daily_a" in st.session_state:
+
+                daily_a = st.session_state["comparison_annual_daily_a"]
+                daily_b = st.session_state["comparison_annual_daily_b"]
+
+                annual_a = st.session_state["comparison_annual_results_a"]
+                annual_b = st.session_state["comparison_annual_results_b"]
+
+                st.divider()
+                st.header("Portfolio Growth Comparison")
+
+                # Align both portfolios and the SPY benchmark
                 comparison_chart = pd.DataFrame({
                     "Strategy A": daily_a["Portfolio Value ($)"],
                     "Strategy B": daily_b["Portfolio Value ($)"],
                     "SPY": daily_a["SPY Value ($)"]
-                })
+                }).ffill()
 
-                st.subheader("Portfolio Growth")
+                st.line_chart(
+                    comparison_chart,
+                    use_container_width=True
+                )
 
-                st.line_chart(comparison_chart)
+                # Calculate performance statistics
+                def get_annual_comparison_metrics(daily_data):
 
-                # Calculate overall returns
-                def calculate_comparison_metrics(values):
+                    values = daily_data["Portfolio Value ($)"]
 
-                    start_value = values.iloc[0]
-                    end_value = values.iloc[-1]
+                    starting_value = comparison_investment
+                    ending_value = values.iloc[-1]
 
                     total_return = (
-                        end_value / start_value - 1
+                        ending_value / starting_value - 1
                     ) * 100
 
                     days = (
                         values.index[-1] - values.index[0]
                     ).days
 
-                    cagr = (
-                        (end_value / start_value) ** (365.25 / days) - 1
+                    if days > 0 and ending_value > 0:
+
+                        cagr = (
+                            (ending_value / starting_value)
+                            ** (365.25 / days) - 1
+                        ) * 100
+
+                    else:
+
+                        cagr = 0
+
+                    return total_return, cagr, ending_value
+
+                a_return, a_cagr, a_ending = (
+                    get_annual_comparison_metrics(daily_a)
+                )
+
+                b_return, b_cagr, b_ending = (
+                    get_annual_comparison_metrics(daily_b)
+                )
+
+                spy_values = daily_a["SPY Value ($)"]
+
+                spy_ending = spy_values.iloc[-1]
+
+                spy_return = (
+                    spy_ending / comparison_investment - 1
+                ) * 100
+
+                spy_days = (
+                    spy_values.index[-1] - spy_values.index[0]
+                ).days
+
+                if spy_days > 0 and spy_ending > 0:
+
+                    spy_cagr = (
+                        (spy_ending / comparison_investment)
+                        ** (365.25 / spy_days) - 1
                     ) * 100
 
-                    return total_return, cagr, end_value
+                else:
 
-                a_return, a_cagr, a_ending = calculate_comparison_metrics(
-                    comparison_chart["Strategy A"]
-                )
-
-                b_return, b_cagr, b_ending = calculate_comparison_metrics(
-                    comparison_chart["Strategy B"]
-                )
-
-                spy_return, spy_cagr, spy_ending = calculate_comparison_metrics(
-                    comparison_chart["SPY"]
-                )
+                    spy_cagr = 0
 
                 st.subheader("Overall Performance")
 
@@ -1687,7 +1560,7 @@ with comparison_tab:
                         "Total Return (%)",
                         "CAGR (%)",
                         "Ending Portfolio Value ($)",
-                        "Outperformance vs SPY (%)"
+                        "Outperformance vs SPY (percentage points)"
                     ],
                     "Strategy A": [
                         a_return,
@@ -1710,36 +1583,44 @@ with comparison_tab:
                 })
 
                 st.dataframe(
-                    performance_summary,
+                    performance_summary.round(2),
                     use_container_width=True,
                     hide_index=True
                 )
 
-                # Individual stock results
+                # Annual performance tables
                 st.divider()
+                st.subheader("Annual Performance")
 
-                st.header("Individual Stock Performance")
+                annual_col1, annual_col2 = st.columns(2)
 
-                stock_col1, stock_col2 = st.columns(2)
+                with annual_col1:
 
-                with stock_col1:
-
-                    st.subheader("Strategy A")
-
-                    st.dataframe(
-                        individual_a,
-                        use_container_width=True
-                    )
-
-                with stock_col2:
-
-                    st.subheader("Strategy B")
+                    st.markdown("**Strategy A**")
 
                     st.dataframe(
-                        individual_b,
-                        use_container_width=True
+                        annual_a.round(2),
+                        use_container_width=True,
+                        hide_index=True
                     )
-                
+
+                with annual_col2:
+
+                    st.markdown("**Strategy B**")
+
+                    st.dataframe(
+                        annual_b.round(2),
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                st.caption(
+                    "Each strategy independently selects its top 10% "
+                    "of passing companies using historical valuation metrics. "
+                    "Portfolios are rebalanced on the first trading day "
+                    "after each annual screening date."
+                )
+
 # ==========================================
 # GUIDE & EXPLANATIONS TAB
 # ==========================================
