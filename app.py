@@ -25,7 +25,7 @@ st.title("📈 S&P 500 Quantitative Value Screener")
 sp500 = pd.read_csv("data/sp500_tickers.csv")
 
 # TEMPORARY: Only test the first 5 companies
-sp500 = sp500.head(100)
+sp500 = sp500.head(20)
 
 screener_tab, backtest_tab, comparison_tab, guide_tab = st.tabs(
     [
@@ -1740,29 +1740,32 @@ with guide_tab:
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
 
+
 # TEMPORARY AAPL HISTORICAL DATA TEST
 
 st.header("AAPL Historical Financial Data Test")
 
 try:
     test_data = yahoo_finance.get_historical_company_data("AAPL")
-    st.write("Column names:")
-st.write(list(test_data.columns))
-
-st.write("Missing values by column:")
-st.write(test_data.isna().sum())
 
     if test_data.empty:
         st.warning("No historical financial data was returned.")
+
     else:
         st.success("Historical data retrieved successfully!")
 
-        st.write("Number of reporting periods:", len(test_data))
+        st.subheader("Historical Financial Data")
+        st.dataframe(test_data, width="stretch")
+
+        st.subheader("Missing Values by Column")
+        missing_values = test_data.isna().sum()
 
         st.dataframe(
-            test_data,
+            missing_values.rename("Missing Values").to_frame(),
             width="stretch"
         )
+
+        st.write("Number of reporting periods:", len(test_data))
 
 except Exception as error:
     st.error(f"Historical data test failed: {error}")
