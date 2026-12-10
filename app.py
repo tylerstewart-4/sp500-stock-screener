@@ -2,10 +2,8 @@
 import streamlit as st
 import pandas as pd
 
-from data_sources.yahoo_finance import (
-    get_company_data,
-    get_historical_company_data
-)
+from data_sources.yahoo_finance import get_company_data
+import data_sources.yahoo_finance as yahoo_finance
 from calculations.valuation_metrics import calculate_all_metrics
 from screening.strategy_builder import screen_companies
 from backtesting.historical_data import get_historical_prices
