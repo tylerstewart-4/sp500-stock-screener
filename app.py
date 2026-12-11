@@ -23,6 +23,67 @@ st.set_page_config(
     layout="wide"
 )
 
+
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #f7f9fc;
+        color: #172b4d;
+    }
+    [data-testid="stHeader"] {
+        background-color: rgba(255, 255, 255, 0.92);
+    }
+    [data-testid="stSidebar"] {
+        background-color: #ffffff;
+    }
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1450px;
+    }
+    h1, h2, h3 {
+        color: #17365d;
+        letter-spacing: -0.02em;
+    }
+    [data-testid="stMetric"] {
+        background-color: #ffffff;
+        border: 1px solid #e3eaf3;
+        border-radius: 12px;
+        padding: 16px 18px;
+        box-shadow: 0 2px 8px rgba(25, 50, 85, 0.05);
+    }
+    [data-testid="stMetricLabel"] {
+        color: #52657d;
+        font-weight: 600;
+    }
+    [data-testid="stMetricValue"] {
+        color: #17365d;
+    }
+    div.stButton > button {
+        background-color: #245b9e;
+        color: white;
+        border: 1px solid #245b9e;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+    }
+    div.stButton > button:hover {
+        background-color: #194675;
+        border-color: #194675;
+        color: white;
+    }
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border: 1px solid #e3eaf3;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    hr {
+        border-color: #e3eaf3;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
 st.title("📈 S&P 500 Quantitative Value Screener")
 
 # Load S&P 500 companies
@@ -59,6 +120,60 @@ with screener_tab:
     st.write(f"Number of companies: {len(sp500)}")
 
     st.dataframe(sp500, use_container_width=True)
+
+    # Dashboard summary cards
+    financial_df_cards = st.session_state.get("financial_df", pd.DataFrame())
+    screening_df_cards = st.session_state.get("screening_results", pd.DataFrame())
+
+    companies_analyzed = len(financial_df_cards)
+
+    if (
+        not screening_df_cards.empty
+        and "Strategy Result" in screening_df_cards.columns
+    ):
+        companies_passing = (
+            screening_df_cards["Strategy Result"] == "PASS"
+        ).sum()
+    else:
+        companies_passing = 0
+
+    if (
+        not financial_df_cards.empty
+        and "EBIT Enterprise Yield (%)" in financial_df_cards.columns
+    ):
+        average_ebit_yield = pd.to_numeric(
+            financial_df_cards["EBIT Enterprise Yield (%)"],
+            errors="coerce"
+        ).mean()
+        average_ebit_display = (
+            f"{average_ebit_yield:.2f}%"
+            if pd.notna(average_ebit_yield) else "N/A"
+        )
+    else:
+        average_ebit_display = "N/A"
+
+    if (
+        not financial_df_cards.empty
+        and "FCF Yield (%)" in financial_df_cards.columns
+    ):
+        average_fcf_yield = pd.to_numeric(
+            financial_df_cards["FCF Yield (%)"],
+            errors="coerce"
+        ).mean()
+        average_fcf_display = (
+            f"{average_fcf_yield:.2f}%"
+            if pd.notna(average_fcf_yield) else "N/A"
+        )
+    else:
+        average_fcf_display = "N/A"
+
+    st.subheader("Screener Overview")
+    summary_col1, summary_col2, summary_col3, summary_col4 = st.columns(4)
+
+    summary_col1.metric("Companies Analyzed", f"{companies_analyzed:,}")
+    summary_col2.metric("Companies Passing", f"{companies_passing:,}")
+    summary_col3.metric("Average EBIT Yield", average_ebit_display)
+    summary_col4.metric("Average FCF Yield", average_fcf_display)
 
     if st.button("Retrieve Financial Data"):
 
@@ -409,17 +524,14 @@ with backtest_tab:
     st.subheader("Historical Financial Data")
 
     st.write(
-        "Retrieve historical financial statements for the first "
-        "25 companies in the S&P 500."
+        "Retrieve historical financial statements for the companies "
+        "selected using the company-count slider at the top of the app."
     )
-
-    backtest_company_limit = 25
 
     if st.button("Retrieve Historical Financial Data"):
 
         historical_tickers = (
-            pd.read_csv("data/sp500_tickers.csv")
-            .head(backtest_company_limit)["Ticker"]
+            sp500["Ticker"]
             .dropna()
             .tolist()
         )
@@ -1985,6 +2097,12 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
 
 
 
