@@ -80,6 +80,58 @@ st.markdown("""
     hr {
         border-color: #e3eaf3;
     }
+
+/* GLOBAL READABILITY OVERRIDES: use dark text throughout the app */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"],
+[data-testid="stSidebar"], [data-testid="stHeader"], .stMarkdown,
+.stText, .stCaption, label, p, span, div, li, td, th,
+[data-testid="stWidgetLabel"], [data-testid="stMarkdownContainer"],
+[data-testid="stMetricLabel"], [data-testid="stMetricValue"],
+[data-testid="stMetricDelta"], [data-testid="stExpander"],
+[data-testid="stTabs"] button, [role="tab"] {
+    color: #172b4d !important;
+}
+
+/* Keep headings dark and clear */
+h1, h2, h3, h4, h5, h6 {
+    color: #17365d !important;
+}
+
+/* Inputs and dropdowns */
+input, textarea, select,
+[data-baseweb="input"] input,
+[data-baseweb="select"] *,
+[data-baseweb="textarea"] textarea {
+    color: #172b4d !important;
+    -webkit-text-fill-color: #172b4d !important;
+}
+
+/* Buttons use a light background so dark text remains readable */
+div.stButton > button,
+div.stDownloadButton > button,
+[data-testid="stFormSubmitButton"] button {
+    color: #172b4d !important;
+    background-color: #e8f0fb !important;
+    border-color: #b8cbe3 !important;
+}
+div.stButton > button:hover,
+div.stDownloadButton > button:hover,
+[data-testid="stFormSubmitButton"] button:hover {
+    color: #10243d !important;
+    background-color: #d7e5f7 !important;
+}
+
+/* Make chart labels dark where Streamlit renders them as SVG text */
+svg text, svg tspan {
+    fill: #172b4d !important;
+}
+
+/* Ensure placeholders are still readable */
+input::placeholder, textarea::placeholder {
+    color: #65758b !important;
+    -webkit-text-fill-color: #65758b !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2097,6 +2149,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
