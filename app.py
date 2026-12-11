@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 
@@ -531,6 +530,123 @@ with screener_tab:
             st.session_state["screening_results"],
             use_container_width=True
         )
+
+
+        # ==========================================
+        # VISUAL DASHBOARD
+        # ==========================================
+
+        st.divider()
+        st.header("Visual Dashboard")
+        st.caption(
+            "Charts update using the financial data and screening results "
+            "retrieved above."
+        )
+
+        financial_chart_data = st.session_state.get(
+            "financial_df", pd.DataFrame()
+        ).copy()
+
+        chart_col1, chart_col2 = st.columns(2)
+
+        with chart_col1:
+            st.subheader("Average Valuation Yields")
+            yield_columns = [
+                "EBIT Enterprise Yield (%)",
+                "Gross Profits Yield (%)",
+                "FCF Yield (%)",
+                "Earnings Yield (%)"
+            ]
+            available_yields = [
+                column for column in yield_columns
+                if column in financial_chart_data.columns
+            ]
+
+            if available_yields:
+                yield_averages = financial_chart_data[available_yields].apply(
+                    pd.to_numeric, errors="coerce"
+                ).mean().dropna()
+                if not yield_averages.empty:
+                    yield_chart_df = yield_averages.rename(
+                        "Average Yield (%)"
+                    ).to_frame()
+                    st.bar_chart(yield_chart_df, use_container_width=True)
+                else:
+                    st.info("No usable yield data is available yet.")
+            else:
+                st.info("Retrieve financial data to display valuation charts.")
+
+        with chart_col2:
+            st.subheader("BUY / HOLD / SELL Breakdown")
+            classification_data = st.session_state.get(
+                "investment_classifications", pd.DataFrame()
+            )
+            if (
+                not classification_data.empty
+                and "Investment Decision" in classification_data.columns
+            ):
+                decision_counts = (
+                    classification_data["Investment Decision"]
+                    .value_counts()
+                    .reindex(["BUY", "HOLD", "SELL"], fill_value=0)
+                )
+                st.bar_chart(
+                    decision_counts.rename("Companies").to_frame(),
+                    use_container_width=True
+                )
+            else:
+                st.info(
+                    "Run the screener and set your BUY/HOLD thresholds "
+                    "to display the classification breakdown."
+                )
+
+        st.subheader("Top 10 Companies by EBIT Enterprise Yield")
+        if (
+            not financial_chart_data.empty
+            and "Ticker" in financial_chart_data.columns
+            and "EBIT Enterprise Yield (%)" in financial_chart_data.columns
+        ):
+            top_ebit = financial_chart_data[[
+                "Ticker", "EBIT Enterprise Yield (%)"
+            ]].copy()
+            top_ebit["EBIT Enterprise Yield (%)"] = pd.to_numeric(
+                top_ebit["EBIT Enterprise Yield (%)"], errors="coerce"
+            )
+            top_ebit = top_ebit.dropna().sort_values(
+                "EBIT Enterprise Yield (%)", ascending=False
+            ).head(10)
+            if not top_ebit.empty:
+                st.bar_chart(
+                    top_ebit.set_index("Ticker"),
+                    use_container_width=True
+                )
+            else:
+                st.info("No EBIT Enterprise Yield values are available.")
+        else:
+            st.info("Retrieve financial data to display the top companies.")
+
+        st.subheader("EBIT Yield vs. FCF Yield")
+        scatter_columns = [
+            "EBIT Enterprise Yield (%)", "FCF Yield (%)"
+        ]
+        if all(
+            column in financial_chart_data.columns
+            for column in scatter_columns
+        ):
+            scatter_data = financial_chart_data[scatter_columns].apply(
+                pd.to_numeric, errors="coerce"
+            ).dropna()
+            if not scatter_data.empty:
+                st.scatter_chart(
+                    scatter_data,
+                    x="EBIT Enterprise Yield (%)",
+                    y="FCF Yield (%)",
+                    use_container_width=True
+                )
+            else:
+                st.info("Not enough complete data to display the scatter chart.")
+        else:
+            st.info("Retrieve financial data to display the yield comparison.")
 
 
 
@@ -2149,6 +2265,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
