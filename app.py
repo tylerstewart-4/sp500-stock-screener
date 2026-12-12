@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 
@@ -2265,6 +2266,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
