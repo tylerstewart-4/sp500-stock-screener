@@ -1,6 +1,6 @@
-
 import streamlit as st
 import pandas as pd
+import altair as alt
 
 from data_sources.yahoo_finance import get_company_data
 import data_sources.yahoo_finance as yahoo_finance
@@ -80,6 +80,13 @@ st.markdown("""
     hr {
         border-color: #e3eaf3;
     }
+    [data-testid="stVegaLiteChart"],
+    [data-testid="stArrowVegaLiteChart"] {
+        background: #ffffff !important;
+        border: 1px solid #e3eaf3;
+        border-radius: 10px;
+        padding: 10px;
+    }
 
 /* GLOBAL READABILITY OVERRIDES: use dark text throughout the app */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"],
@@ -121,11 +128,6 @@ div.stDownloadButton > button:hover,
     background-color: #d7e5f7 !important;
 }
 
-/* Make chart labels dark where Streamlit renders them as SVG text */
-svg text, svg tspan {
-    fill: #172b4d !important;
-}
-
 /* Ensure placeholders are still readable */
 input::placeholder, textarea::placeholder {
     color: #65758b !important;
@@ -135,6 +137,47 @@ input::placeholder, textarea::placeholder {
 </style>
 """, unsafe_allow_html=True)
 
+
+
+def style_light_chart(chart, height=320):
+    """Apply a consistent white chart background and dark, readable labels."""
+    return (
+        chart.properties(height=height, background="#ffffff")
+        .configure_view(fill="#ffffff", stroke="#e3eaf3")
+        .configure_axis(
+            labelColor="#172b4d",
+            titleColor="#172b4d",
+            gridColor="#e8edf4",
+            domainColor="#9aabc0",
+            tickColor="#9aabc0"
+        )
+        .configure_legend(labelColor="#172b4d", titleColor="#172b4d")
+        .configure_title(color="#17365d")
+    )
+
+def make_light_bar_chart(data, category_col, value_col, title=None):
+    chart = alt.Chart(data).mark_bar(color="#4f81bd", cornerRadiusEnd=4).encode(
+        x=alt.X(f"{value_col}:Q", title=value_col, axis=alt.Axis(labelColor="#172b4d", titleColor="#172b4d")),
+        y=alt.Y(f"{category_col}:N", sort="-x", title=None, axis=alt.Axis(labelColor="#172b4d")),
+        tooltip=[category_col, alt.Tooltip(f"{value_col}:Q", format=".2f")]
+    )
+    if title:
+        chart = chart.properties(title=title)
+    return style_light_chart(chart)
+
+def make_light_line_chart(data, title=None):
+    plot_data = data.copy().reset_index()
+    date_col = plot_data.columns[0]
+    plot_data = plot_data.melt(id_vars=[date_col], var_name="Series", value_name="Value")
+    chart = alt.Chart(plot_data).mark_line(strokeWidth=2.5).encode(
+        x=alt.X(f"{date_col}:T", title=None, axis=alt.Axis(labelColor="#172b4d", titleColor="#172b4d")),
+        y=alt.Y("Value:Q", title="Portfolio Value ($)", axis=alt.Axis(labelColor="#172b4d", titleColor="#172b4d")),
+        color=alt.Color("Series:N", scale=alt.Scale(range=["#245b9e", "#e09f3e", "#3a8f65"]), legend=alt.Legend(title=None)),
+        tooltip=[alt.Tooltip(f"{date_col}:T", title="Date"), "Series", alt.Tooltip("Value:Q", format=",.2f")]
+    )
+    if title:
+        chart = chart.properties(title=title)
+    return style_light_chart(chart, height=360)
 
 st.title("📈 S&P 500 Quantitative Value Screener")
 
@@ -568,10 +611,11 @@ with screener_tab:
                     pd.to_numeric, errors="coerce"
                 ).mean().dropna()
                 if not yield_averages.empty:
-                    yield_chart_df = yield_averages.rename(
-                        "Average Yield (%)"
-                    ).to_frame()
-                    st.bar_chart(yield_chart_df, use_container_width=True)
+                    yield_chart_df = yield_averages.rename_axis("Metric").reset_index(name="Average Yield (%)")
+                    yield_chart = make_light_bar_chart(
+                        yield_chart_df, "Metric", "Average Yield (%)"
+                    )
+                    st.altair_chart(yield_chart, use_container_width=True)
                 else:
                     st.info("No usable yield data is available yet.")
             else:
@@ -591,10 +635,11 @@ with screener_tab:
                     .value_counts()
                     .reindex(["BUY", "HOLD", "SELL"], fill_value=0)
                 )
-                st.bar_chart(
-                    decision_counts.rename("Companies").to_frame(),
-                    use_container_width=True
+                decision_chart_df = decision_counts.rename_axis("Decision").reset_index(name="Companies")
+                decision_chart = make_light_bar_chart(
+                    decision_chart_df, "Decision", "Companies"
                 )
+                st.altair_chart(decision_chart, use_container_width=True)
             else:
                 st.info(
                     "Run the screener and set your BUY/HOLD thresholds "
@@ -617,10 +662,10 @@ with screener_tab:
                 "EBIT Enterprise Yield (%)", ascending=False
             ).head(10)
             if not top_ebit.empty:
-                st.bar_chart(
-                    top_ebit.set_index("Ticker"),
-                    use_container_width=True
+                top_ebit_chart = make_light_bar_chart(
+                    top_ebit, "Ticker", "EBIT Enterprise Yield (%)"
                 )
+                st.altair_chart(top_ebit_chart, use_container_width=True)
             else:
                 st.info("No EBIT Enterprise Yield values are available.")
         else:
@@ -638,12 +683,17 @@ with screener_tab:
                 pd.to_numeric, errors="coerce"
             ).dropna()
             if not scatter_data.empty:
-                st.scatter_chart(
-                    scatter_data,
-                    x="EBIT Enterprise Yield (%)",
-                    y="FCF Yield (%)",
-                    use_container_width=True
+                scatter_chart = alt.Chart(scatter_data).mark_circle(
+                    size=85, color="#3b78b4", opacity=0.78
+                ).encode(
+                    x=alt.X("EBIT Enterprise Yield (%):Q", title="EBIT Enterprise Yield (%)"),
+                    y=alt.Y("FCF Yield (%):Q", title="FCF Yield (%)"),
+                    tooltip=[
+                        alt.Tooltip("EBIT Enterprise Yield (%):Q", format=".2f"),
+                        alt.Tooltip("FCF Yield (%):Q", format=".2f")
+                    ]
                 )
+                st.altair_chart(style_light_chart(scatter_chart), use_container_width=True)
             else:
                 st.info("Not enough complete data to display the scatter chart.")
         else:
@@ -994,9 +1044,9 @@ with backtest_tab:
 
         st.subheader("Portfolio Growth")
 
-        st.line_chart(
-            daily_values,
-            y=["Portfolio Value ($)", "SPY Value ($)"],
+        portfolio_chart_data = daily_values[["Portfolio Value ($)", "SPY Value ($)"]]
+        st.altair_chart(
+            make_light_line_chart(portfolio_chart_data),
             use_container_width=True
         )
 
@@ -1782,8 +1832,8 @@ with comparison_tab:
                     "SPY": daily_a["SPY Value ($)"]
                 }).ffill()
 
-                st.line_chart(
-                    comparison_chart,
+                st.altair_chart(
+                    make_light_line_chart(comparison_chart),
                     use_container_width=True
                 )
 
@@ -2266,6 +2316,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
