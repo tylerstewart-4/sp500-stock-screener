@@ -152,6 +152,86 @@ input::placeholder, textarea::placeholder {
     -webkit-text-fill-color: #65758b !important;
 }
 
+/* LIGHT THEME FIXES FOR STREAMLIT / BASEWEB CONTROLS */
+/* Number inputs, text inputs, dropdowns and text areas */
+[data-testid="stNumberInput"] [data-baseweb="input"] > div,
+[data-testid="stTextInput"] [data-baseweb="input"] > div,
+[data-testid="stTextArea"] [data-baseweb="textarea"] > div,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    background-color: #ffffff !important;
+    border: 1px solid #b8cbe3 !important;
+    color: #172b4d !important;
+}
+
+[data-testid="stNumberInput"] input,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stSelectbox"] [data-baseweb="select"] *,
+[data-testid="stMultiSelect"] [data-baseweb="select"] * {
+    background-color: transparent !important;
+    color: #172b4d !important;
+    -webkit-text-fill-color: #172b4d !important;
+}
+
+/* Number input increment/decrement buttons */
+[data-testid="stNumberInput"] button {
+    background-color: #edf3fa !important;
+    color: #245b9e !important;
+    border-color: #d4dfec !important;
+}
+
+/* Slider track, filled track and handle */
+[data-testid="stSlider"] [data-baseweb="slider"] [role="slider"] {
+    background-color: #245b9e !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 0 0 1px #245b9e !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] [data-testid="stTickBar"] {
+    background-color: #d8e2ee !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] div[role="presentation"] {
+    color: #172b4d !important;
+}
+
+/* Success, warning, error and information messages */
+[data-testid="stAlert"] {
+    background-color: #eef6f0 !important;
+    border: 1px solid #c9dfce !important;
+    color: #173d2b !important;
+}
+[data-testid="stAlert"] * {
+    color: #173d2b !important;
+    -webkit-text-fill-color: #173d2b !important;
+}
+
+/* Expanders and their headers */
+[data-testid="stExpander"] {
+    background-color: #ffffff !important;
+    border: 1px solid #d5dfeb !important;
+    border-radius: 8px !important;
+}
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary:hover {
+    background-color: #ffffff !important;
+    color: #172b4d !important;
+}
+[data-testid="stExpander"] summary * {
+    color: #172b4d !important;
+    -webkit-text-fill-color: #172b4d !important;
+}
+
+/* Tabs: keep labels visible against the light page */
+[data-testid="stTabs"] button,
+[data-testid="stTabs"] button p,
+[data-testid="stTabs"] [role="tab"] {
+    color: #172b4d !important;
+    -webkit-text-fill-color: #172b4d !important;
+}
+[data-testid="stTabs"] [role="tab"]:hover {
+    color: #245b9e !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2334,6 +2414,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
