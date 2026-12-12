@@ -232,6 +232,49 @@ input::placeholder, textarea::placeholder {
     color: #245b9e !important;
 }
 
+/* Stronger BaseWeb overrides for Streamlit's rendered controls */
+[data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"],
+[data-testid="stSelectbox"] [data-baseweb="select"],
+[data-testid="stMultiSelect"] [data-baseweb="select"] {
+    background: #ffffff !important;
+    color: #172b4d !important;
+}
+[data-testid="stNumberInput"] [data-baseweb="input"] > div,
+[data-testid="stTextInput"] [data-baseweb="input"] > div,
+[data-testid="stTextArea"] [data-baseweb="textarea"] > div,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    background: #ffffff !important;
+    border-color: #b8cbe3 !important;
+}
+[data-testid="stNumberInput"] input,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background: #ffffff !important;
+    color: #172b4d !important;
+    -webkit-text-fill-color: #172b4d !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] [role="presentation"] {
+    background: #d8e2ee !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] [role="slider"] {
+    background: #245b9e !important;
+    border: 2px solid #ffffff !important;
+}
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div {
+    background: #eef6f0 !important;
+    color: #173d2b !important;
+}
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] div {
+    color: #173d2b !important;
+    -webkit-text-fill-color: #173d2b !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2414,6 +2457,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
