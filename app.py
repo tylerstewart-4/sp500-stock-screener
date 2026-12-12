@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import altair as alt
@@ -86,6 +87,23 @@ st.markdown("""
         border: 1px solid #e3eaf3;
         border-radius: 10px;
         padding: 10px;
+    }
+    /* Keep Altair/Vega chart hover and click tooltips light and readable */
+    .vg-tooltip,
+    .vega-embed .vg-tooltip {
+        background: #ffffff !important;
+        color: #172b4d !important;
+        border: 1px solid #cbd7e5 !important;
+        border-radius: 8px !important;
+        box-shadow: 0 3px 12px rgba(25, 50, 85, 0.14) !important;
+    }
+    .vg-tooltip table,
+    .vg-tooltip tr,
+    .vg-tooltip td,
+    .vg-tooltip th {
+        background: #ffffff !important;
+        color: #172b4d !important;
+        border-color: #e3eaf3 !important;
     }
 
 /* GLOBAL READABILITY OVERRIDES: use dark text throughout the app */
@@ -2316,6 +2334,19 @@ with guide_tab:
     st.caption(
         "S&P 500 Quantitative Value Screener | Educational and analytical tool"
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
